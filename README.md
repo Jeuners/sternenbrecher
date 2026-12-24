@@ -11,6 +11,7 @@ three.js 0.188 (WebGPU, TSL), TypeScript, Vite. Modelle, Grundpanzerung und Effe
 - `src/hangar.ts`, `himmel.ts` (Anflug, Station), `graben.ts` die drei Szenen, `cockpit.ts` eigene Szene über dem Bild
 - `src/kerlchen.ts` Festung und Drohnen in Kerlchen-Form
 - `src/explosion.ts` Volumenfeuer (Raymarching, 3D-Rauschen), Splitter, Schweife, Plasmaring, kleine Feuerbälle fürs Gefecht; `kugel.ts` Kern im Schacht
+- `src/feuerwerk.ts` Silvesterfeuerwerk um den Schriftzug
 - `src/raketen.ts` Zielsuchraketen, `src/augenstrahl.ts` Augenangriff der Festung
 - `src/finale.ts` Zerlegung der Festung in Bruchstücke, Kamerafahrten, Schriftzug, Sog; `loch.ts` schwarzes Loch (Lichtablenkung je Bildpunkt) und Erde
 - `src/effekte.ts` Partikel, Geschosse, Trümmer, `ton.ts` Effekte und Musik, `main.ts` Ablauf und Bildnachbearbeitung
