@@ -1,10 +1,13 @@
 // Aller Ton wird erzeugt. Liegen MP3s in public/music, ersetzen sie die erzeugte Musik.
 /** „Aurora Breakthrough“, 134,98 bpm, vermessen mit tools/musik.py. Einschlag, vier Schläge später das volle Schlagzeug, dazu ein passendes Schleifenpaar. */
 export const STUECK = { schlag: 60 / 134.98, einschlag: 21.301, voll: 23.079, von: 5.299, bis: 33.747 };
+/** „Aurora Breaker“, 135,04 bpm, für den Graben. pause = Spannungsteil am Kern, einschlag = für die Explosion vorgesehen. */
+export const GRABENSTUECK = { einstieg: 16.122, ab2700: 28.566, jaeger: 37.449, leer: 44.558, knall: 48.113, pause: 62.331, einschlag: 78.326, von: 48.113, bis: 62.331 };
+type Name = 'musik' | 'graben'; const SCHLEIFE = { musik: STUECK, graben: GRABENSTUECK };
 export class Ton {
   c?: AudioContext; private raus!: GainNode; private fx!: GainNode; private mus!: GainNode; private rausch!: AudioBuffer; private hall!: ConvolverNode;
   private mot: { o: OscillatorNode[]; g: GainNode; ng: GainNode; nf: BiquadFilterNode; np: StereoPannerNode } | null = null;
-  stufe = 0; private takt = 0; private naechst = 0; private datei?: AudioBuffer; laeuft?: { f: BiquadFilterNode; g: GainNode; s?: AudioBufferSourceNode; sg?: GainNode; ab: number; stelle: number }; stumm = false;
+  stufe = 0; private takt = 0; private naechst = 0; private dateien: Partial<Record<Name, AudioBuffer>> = {}; laeuft?: { f: BiquadFilterNode; g: GainNode; s?: AudioBufferSourceNode; sg?: GainNode; ab: number; stelle: number; n: Name }; stumm = false;
   async an() {
     if (this.c) return; const c = this.c = new AudioContext(); void c.resume(); const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; this.raus = c.createGain(); this.raus.gain.value = .75; this.raus.connect(k).connect(c.destination);
     this.fx = c.createGain(); this.fx.connect(this.raus); this.mus = c.createGain(); this.mus.gain.value = .5; this.mus.connect(this.raus);
@@ -15,9 +18,11 @@ export class Ton {
     const g = c.createGain(); g.gain.value = 0; g.connect(np); const o = [523, 785].map(h => { const x = c.createOscillator(); x.type = 'sine'; x.frequency.value = h; x.connect(g); x.start(); return x; }); this.mot = { o, g, ng, nf, np };
     this.naechst = c.currentTime + .1; setInterval(() => this.musik(), 40);
     for (const id of ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor']) fetch(`stimmen/${id}.mp3`).then(r => r.arrayBuffer()).then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
-    fetch('music/musik.mp3').then(async r => { if (r.ok && /audio|octet/.test(r.headers.get('content-type') ?? '')) { const b = await c.decodeAudioData(await r.arrayBuffer()), n = Math.round(.05 * b.sampleRate), A = Math.round(STUECK.von * b.sampleRate), E = Math.round(STUECK.bis * b.sampleRate);
+    for (const n of ['musik', 'graben'] as Name[]) fetch(`music/${n}.mp3`).then(async r => {
+      if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') ?? '')) return; const b = await c.decodeAudioData(await r.arrayBuffer()), N = Math.round(.05 * b.sampleRate), A = Math.round(SCHLEIFE[n].von * b.sampleRate), E = Math.round(SCHLEIFE[n].bis * b.sampleRate);
       // Schleifenende in den Vorlauf des Schleifenanfangs überblenden, damit der Sprung nicht knackt
-      for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) { const w = i / n; d[E - n + i] = d[E - n + i] * Math.cos(w * Math.PI / 2) + d[A - n + i] * Math.sin(w * Math.PI / 2); } } this.datei = b; } }).catch(() => {});
+      for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k); for (let i = 0; i < N; i++) { const w = i / N; d[E - N + i] = d[E - N + i] * Math.cos(w * Math.PI / 2) + d[A - N + i] * Math.sin(w * Math.PI / 2); } } this.dateien[n] = b;
+    }).catch(() => {});
   }
   private worte: Record<string, AudioBuffer> = {}; private rede?: { s: AudioBufferSourceNode; g: GainNode };
   /** Funkspruch: Sprachdatei durch einen engen Funkkanal, die Musik tritt solange zurück. Gibt die Länge zurück. */
@@ -51,14 +56,16 @@ export class Ton {
   katapult() { this.stoss('rausch', 180, 4200, 2.6, .5, 0, 'bandpass', .6); this.stoss('sine', 90, 28, 1.1, .7); }
   sprung() { this.stoss('rausch', 300, 6000, 1.3, .4, 0, 'bandpass', .8); this.stoss('sine', 60, 320, 1.2, .3); }
   /** Springt an eine Stelle des Stücks (kurz überblendet) und läuft von dort in der Schleife weiter. */
-  spring(stelle: number) {
-    const c = this.c; if (!c || !this.datei) return; const t = c.currentTime; if (!this.laeuft) { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = .5; f.connect(g).connect(this.mus); this.laeuft = { f, g, ab: 0, stelle: 0 }; } const l = this.laeuft;
-    if (l.s && l.sg) { l.sg.gain.setTargetAtTime(0, t, .025); l.s.stop(t + .2); } const s = c.createBufferSource(), sg = c.createGain(); s.buffer = this.datei; s.loop = true; s.loopStart = STUECK.von; s.loopEnd = STUECK.bis; sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1, t + .03); s.connect(sg).connect(l.f); s.start(t, stelle); l.s = s; l.sg = sg; l.ab = t; l.stelle = stelle;
+  spring(stelle: number, n: Name = 'musik', schleife = true) {
+    const c = this.c, d = this.dateien[n]; if (!c || !d) return; const t = c.currentTime; if (!this.laeuft) { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = .5; f.connect(g).connect(this.mus); this.laeuft = { f, g, ab: 0, stelle: 0, n }; } const l = this.laeuft;
+    if (l.s && l.sg) { l.sg.gain.setTargetAtTime(0, t, .025); l.s.stop(t + .2); } const s = c.createBufferSource(), sg = c.createGain(); s.buffer = d; s.loop = schleife; s.loopStart = SCHLEIFE[n].von; s.loopEnd = SCHLEIFE[n].bis; sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1, t + .03); s.connect(sg).connect(l.f); s.start(t, stelle); l.s = s; l.sg = sg; l.ab = t; l.stelle = stelle; l.n = n;
   }
   /** Gerade gespielte Stelle in Sekunden (für Prüfung und Effekte im Takt). */
-  stelle() { const l = this.laeuft; if (!l || !this.c) return -1; const x = l.stelle + this.c.currentTime - l.ab, d = STUECK.bis - STUECK.von; return x < STUECK.bis ? x : STUECK.von + (x - STUECK.von) % d; }
+  stelle(n?: Name) { const l = this.laeuft; if (!l || !this.c || (n && l.n !== n)) return -1; const STUECK = SCHLEIFE[l.n]; const x = l.stelle + this.c.currentTime - l.ab, d = STUECK.bis - STUECK.von; return x < STUECK.bis ? x : STUECK.von + (x - STUECK.von) % d; }
+  /** Sekunden seit dem letzten Sprung nach der Uhr der Musik, -1 ohne Musik. */
+  seit() { return this.laeuft?.s && this.c ? this.c.currentTime - this.laeuft.ab : -1; }
   /** Klang je Stufe: 0 dumpf wie durch die Wand, .5 öffnet sich, .8 offen und zurückgenommen (Unterweisung), 1 offen, 2 voll. */
-  private datStueck() { if (!this.datei) return false; if (!this.laeuft) this.spring(0); const t = this.c!.currentTime, [hz, laut] = this.stufe <= 0 ? [380, .8] : this.stufe < .7 ? [6000, 1] : this.stufe < 1 ? [9000, .6] : this.stufe < 2 ? [20000, 1.15] : [20000, 1.35], l = this.laeuft!; l.f.frequency.setTargetAtTime(hz, t, this.stufe === .5 ? 1.6 : .15); l.g.gain.setTargetAtTime(laut, t, .25); return true; }
+  private datStueck() { if (!this.dateien.musik) return false; if (!this.laeuft) this.spring(0); if (this.stufe === 2 && this.laeuft!.n !== 'graben') this.spring(GRABENSTUECK.einstieg, 'graben'); const t = this.c!.currentTime, [hz, laut] = this.stufe <= 0 ? [380, .8] : this.stufe < .7 ? [6000, 1] : this.stufe < 1 ? [9000, .6] : this.stufe < 2 ? [20000, 1.15] : [20000, 1.35], l = this.laeuft!; l.f.frequency.setTargetAtTime(hz, t, this.stufe === .5 ? 1.6 : .15); l.g.gain.setTargetAtTime(laut, t, .25); return true; }
   private note(t: number, f: number, d: number, laut: number, typ: OscillatorType, grenze: number) { const c = this.c!, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(); o.type = typ; o.frequency.value = f; b.type = 'lowpass'; b.frequency.setValueAtTime(grenze, t); b.frequency.exponentialRampToValueAtTime(grenze * .3 + 40, t + d); b.Q.value = 5; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(laut, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(b).connect(g).connect(this.mus); o.start(t); o.stop(t + d + .02); }
   private schlag(t: number, art: 'k' | 's' | 'h') { const c = this.c!, g = c.createGain(); g.connect(this.mus); if (art === 'k') { const o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .12); g.gain.setValueAtTime(.85, t); g.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(g); o.start(t); o.stop(t + .28); return; } const s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = this.rausch; f.type = 'highpass'; f.frequency.value = art === 's' ? 1400 : 8000; const d = art === 's' ? .19 : .045; g.gain.setValueAtTime(art === 's' ? .4 : .13, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(f).connect(g); s.start(t, Math.random()); s.stop(t + d); }
   private musik() {

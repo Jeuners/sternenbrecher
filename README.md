@@ -13,6 +13,7 @@ three.js 0.188 (WebGPU, TSL), TypeScript, Vite. Panzerung, Modelle und Ton werde
 - `src/effekte.ts` Partikel, Geschosse, Trümmer, `ton.ts` Effekte und Musik, `main.ts` Ablauf und Bildnachbearbeitung
 
 Musik: `public/music/musik.mp3` („Aurora Breakthrough“, Suno, 43,6 s, 134,98 bpm). `STUECK` in `src/ton.ts` enthält die mit `tools/musik.py` gemessenen Stellen: „Los!“ liegt auf dem Einschlag (21,30 s), der Szenenwechsel auf dem Schlagzeugeinsatz (23,08 s), der Countdown zählt alle zwei Schläge. Danach Schleife 5,299 bis 33,747 s. Bei einem neuen Stück neu vermessen, Prüfung mit `node tools/takt.mjs`.
+`public/music/graben.mp3` („Aurora Breaker“, Suno, 110 s, 135,04 bpm) läuft im Graben, Stellen in `GRABENSTUECK`: Einstieg 16,12 s, Rate Limiter taucht auf 37,45 s, fliegt über dich 48,11 s, Spannungspause am Kern 62,33 s, großer Einschlag 78,33 s ist für die Explosion reserviert.
 Countdown-Stimme: `tools/countdown.py` (tiefer gelegt, gedoppelt, Hall).
 
 ## Prüfen
