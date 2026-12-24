@@ -1,0 +1,43 @@
+"""Erzeugt den Funkverkehr mit Pocket TTS (lokal). Aufruf: ~/projects/lilly-beyond-talk/.venv/bin/python tools/stimmen.py [name ...]
+Nur mitgelieferte Stimmen, keine geklonte. Zahlen werden am Stück gesprochen und an den Pausen getrennt."""
+import subprocess, sys, tempfile, os, numpy as np, scipy.io.wavfile as wav
+from pocket_tts import TTSModel
+SPRECHER = {'F': 'juergen', '2': 'marius', '3': 'azelma'}
+TEXTE = {
+ 'position': ('F', 'Alle Maschinen auf Position. Das ist keine Übung.'),
+ 'schiene': ('F', 'Schiene frei. Schub nach vorn, wenn du bereit bist.'),
+ 'zahlen': ('F', 'Fünf! ... Vier! ... Drei! ... Zwei! ... Eins! ... Los!'),
+ 'schreck': ('2', 'Ach du Schreck. Das Kerlchen ist so groß wie ein Mond.'),
+ 'guckt': ('3', 'Oh nein. Leute, das Ding guckt uns an!'),
+ 'augen': ('F', 'Der Graben läuft genau zwischen den Augen. Da müsst ihr rein.'),
+ 'tief': ('2', 'Bleib schön tief! Pass auf die Geschütze auf!'),
+ 'kleine': ('3', 'Da kommen Kleine! Kurze Stöße, gut zielen!'),
+ 'limiter': ('2', 'Achtung, der Limiter ist direkt hinter dir! Bleib in Bewegung!'),
+ 'visier': ('3', 'Er zieht vorbei! Jetzt hast du ihn im Visier!'),
+ 'stillhalten': ('3', 'Halt still, ich hab ihn!'),
+ 'treffer': ('2', 'Volltreffer! Limit aufgehoben!'),
+ 'habihn': ('2', 'Hab ihn! Limit aufgehoben. Der Kern gehört dir.'),
+ 'kern': ('2', 'Da vorne ist der Kern! Gleich sind wir da!'),
+}
+def schreibe(name, a, sr):
+    a = a / max(1e-6, np.abs(a).max()) * .9
+    with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: pass
+    wav.write(f.name, sr, (a * 32767).astype(np.int16))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f.name, '-ac', '1', '-b:a', '80k', f'public/stimmen/{name}.mp3'], check=True); os.unlink(f.name)
+def stuecke(a, sr, luecke=.13):
+    n = int(sr * .01); e = np.array([np.sqrt((a[i:i + n] ** 2).mean()) for i in range(0, len(a) - n, n)]); laut = e > e.max() * .045; l = []; an = None; still = 0
+    for i, x in enumerate(laut):
+        if x: an = i if an is None else an; still = 0; ende = i
+        elif an is not None:
+            still += 1
+            if still * .01 > luecke: l.append((an, ende)); an = None
+    if an is not None: l.append((an, ende))
+    return [a[max(0, (s - 3) * n):(t + 7) * n] for s, t in l if t - s > 8]
+if __name__ == '__main__':
+    m = TTSModel.load_model(language='german_24l'); sr = m.sample_rate; st = {k: m.get_state_for_audio_prompt(v) for k, v in SPRECHER.items()}
+    for name, (wer, text) in TEXTE.items():
+        if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
+        if name != 'zahlen': a = m.generate_audio(st[wer], text).numpy(); schreibe(name, a, sr); print(name, round(len(a) / sr, 2), 's', flush=True); continue
+        for versuch in range(8):
+            t = stuecke(m.generate_audio(st[wer], text).numpy(), sr); print('zahlen: Teile', len(t), [round(len(x) / sr, 2) for x in t], flush=True)
+            if len(t) == 6: [schreibe(k, x, sr) for k, x in zip(['z5', 'z4', 'z3', 'z2', 'z1', 'los'], t)]; break

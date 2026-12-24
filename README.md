@@ -12,7 +12,7 @@ three.js 0.188 (WebGPU, TSL), TypeScript, Vite. Panzerung, Modelle und Ton werde
 - `src/kerlchen.ts` Festung und Drohnen in Kerlchen-Form
 - `src/effekte.ts` Partikel, Geschosse, Trümmer, `ton.ts` Effekte und Musik, `main.ts` Ablauf und Bildnachbearbeitung
 
-Musik: `public/music/hangar.mp3` und `run.mp3` ersetzen die erzeugte Musik, sobald sie dort liegen (`finale.mp3` ist vorgesehen).
+Musik: Liegt `public/music/musik.mp3` da, ersetzt sie die erzeugte Musik. Sie läuft als Schleife durch: im Hangar dumpf, ab dem Katapult offen, im Graben voll (`datStueck` in `src/ton.ts`).
 
 ## Prüfen
 - `node tools/durchlauf.mjs auto|tasten <bilderordner>` spielt das Stück durch (Dev-Server muss laufen)
@@ -25,3 +25,6 @@ Keine.
 
 ## Deploy
 Nur lokal.
+
+## Sprache
+`public/stimmen/*.mp3`, erzeugt mit `tools/stimmen.py` (Pocket TTS lokal, mitgelieferte Stimmen: Flugleitung juergen, Funke 2 marius, Funke 3 azelma). Pocket TTS verspricht sich oft: neue Zeilen mehrfach erzeugen und mit `whisper-cli` gegenhören.
