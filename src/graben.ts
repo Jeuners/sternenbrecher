@@ -6,9 +6,9 @@ import { geschuetz, type Lager } from './schiffe';
 import { nebelHimmel, sterne } from './himmel';
 import { drohne } from './kerlchen';
 
-export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 9400, FX: 20, FU: -18.5, FO: 12 };
+export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 11800, FX: 20, FU: -18.5, FO: 12 };
 export interface Kasten { x0: number; x1: number; y0: number; y1: number }
-export interface Hindernis { z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
+export interface Hindernis { gesagt?: boolean; art: number; ansage?: 'drueber' | 'drunter' | 'saeulen' | 'tor'; z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
 export interface Drohne extends Turm { abstand: number; ox: number; oy: number; t: number }
 export interface Turm { g: THREE.Group; leben: number; p: THREE.Vector3; uhr: number; blitz: number }
 
@@ -35,17 +35,18 @@ export class Graben {
     }
     // Hindernisse, vorne leuchtend gerahmt
     const rahmen = (q: Quader, k: Kasten, zz: number) => { const b = k.x1 - k.x0, h = k.y1 - k.y0, x = (k.x0 + k.x1) / 2, y = (k.y0 + k.y1) / 2; q.dazu(x, k.y0 + .2, zz, b, .4, .4).dazu(x, k.y1 - .2, zz, b, .4, .4).dazu(k.x0 + .2, y, zz, .4, h, .4).dazu(k.x1 - .2, y, zz, .4, h, .4); };
-    const q = new Quader(), o = new Quader(); let zz = -760, letzte = -1;
+    const q = new Quader(), o = new Quader(); let zz = -620, letzte = -1, nr = 0;
     while (zz > -L + 500) {
-      let art = z() * 4 | 0; if (art === letzte) art = (art + 1) % 4; letzte = art; const h: Hindernis = { z: zz, t: 9, k: [], sx: 0, sy: -2 };
+      // Erst nur Balken, dann nur Säulen, dann Balken und Säulen, dann Tore dazu, zuletzt alles gemischt
+      const s = -zz, wahl = s < 2700 ? [0] : s < 3900 ? [1] : s < 5400 ? [0, 1] : s < 5800 ? [3] : s < 7200 ? [0, 1, 3] : [0, 1, 2, 3]; let art = wahl[z() * wahl.length | 0]; if (wahl.length > 1 && art === letzte) art = wahl[(wahl.indexOf(art) + 1) % wahl.length]; const neu = art !== letzte && !this.hindernisse.some(h => h.art === art); letzte = art; const h: Hindernis = { art, z: zz, t: 9, k: [], sx: 0, sy: -2 };
       const quer = (y: number, d = 3.6) => { h.k.push({ x0: -X, x1: X, y0: y - d, y1: y + d }); h.sy = y > -3 ? (y - d + G.FU) / 2 : (y + d + G.FO) / 2; }, hoch = (x: number, d = 4.4) => { h.k.push({ x0: x - d, x1: x + d, y0: U, y1: O }); h.sx = x > 0 ? (x - d - G.FX) / 2 : (x + d + G.FX) / 2; };
-      if (art === 0) quer([-11, -3.5, 5][z() * 3 | 0]); else if (art === 1) hoch((z() * 2 - 1) * 9); else if (art === 2) { quer(z() < .5 ? -9 : 4, 2.6); hoch((z() * 2 - 1) * 7, 2.6); }
+      if (art === 0) { if (s < 2700) { const unten = nr % 2 === 0; quer(unten ? -13 : 5.5, s < 1500 ? 4.6 : 5.6); if (nr < 4) h.ansage = unten ? 'drueber' : 'drunter'; } else quer([-11, -3.5, 5][z() * 3 | 0]); } else if (art === 1) hoch((z() * 2 - 1) * 9); else if (art === 2) { quer(z() < .5 ? -9 : 4, 2.6); hoch((z() * 2 - 1) * 7, 2.6); }
       else { const cx = (z() * 2 - 1) * 9, netze: THREE.Group[] = []; for (const s of [-1, 1]) { const g = new THREE.Group(), a = new Quader().dazu(s * 27, (U + O) / 2, 0, 54, O - U, 9), b = new Quader(); for (let i = 0; i < 9; i++) a.dazu(s * (4 + z() * 26), U + 4 + z() * 32, 4.8, 3 + z() * 7, 2 + z() * 6, 2); b.dazu(s * .3, (U + O) / 2, 4.7, .6, O - U, .5); g.add(a.netz(hin), b.netz(or)); g.position.z = zz; S.add(g); netze.push(g); } h.tor = { cx, netze, spalt: 30 }; h.sx = cx; h.k = [{ x0: -90, x1: cx - 30, y0: U, y1: O }, { x0: cx + 30, x1: 90, y0: U, y1: O }]; }
       if (!h.tor) for (const k of h.k) { q.dazu((k.x0 + k.x1) / 2, (k.y0 + k.y1) / 2, zz, k.x1 - k.x0, k.y1 - k.y0, h.t); rahmen(o, k, zz + h.t / 2 + .15); }
-      this.hindernisse.push(h); zz -= 330 - 90 * Math.min(1, -zz / 6000) + z() * 70;
+      if (neu && art === 1) h.ansage = 'saeulen'; if (neu && art === 3) h.ansage = 'tor'; nr++; this.hindernisse.push(h); zz -= s < 1800 ? 400 : 330 - 90 * Math.min(1, s / 8000) + z() * 70;
     }
     S.add(q.netz(hin), o.netz(or)); 
-    for (let s = 560; s < L - 500; s += 125 + z() * 95) { let p = -s; if (this.hindernisse.some(h => Math.abs(h.z - p) < 26)) p -= 45; const g = geschuetz(l), a = z(), x = a < .72 ? (z() < .5 ? -1 : 1) * (X - 7) : (z() * 2 - 1) * 11, y = a < .72 ? U + 9 + z() * 24 : U + 5.6; g.position.set(x, y, p); S.add(g); if (a < .72) S.add(new Quader().dazu(Math.sign(x) * (X - 4), y - 5.6, p, 12, 1.6, 7).netz(mat)); this.tuerme.push({ g, leben: 2, p: g.position, uhr: z() * 1.2, blitz: 0 }); }
+    for (let s = 1650; s < L - 500; s += (s < 4000 ? 230 : 130) + z() * 95) { let p = -s; if (this.hindernisse.some(h => Math.abs(h.z - p) < 26)) p -= 45; const g = geschuetz(l), a = z(), x = a < .72 ? (z() < .5 ? -1 : 1) * (X - 7) : (z() * 2 - 1) * 11, y = a < .72 ? U + 9 + z() * 24 : U + 5.6; g.position.set(x, y, p); S.add(g); if (a < .72) S.add(new Quader().dazu(Math.sign(x) * (X - 4), y - 5.6, p, 12, 1.6, 7).netz(mat)); this.tuerme.push({ g, leben: 2, p: g.position, uhr: z() * 1.2, blitz: 0 }); }
     for (let i = 0; i < 14; i++) { const g = drohne(l); g.visible = false; S.add(g); this.drohnen.push({ g, leben: 0, p: g.position, uhr: 0, blitz: 0, abstand: 0, ox: 0, oy: 0, t: 0 }); }
     // Der Kern am Fluchtpunkt
     const k = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); k.fog = false; const d: any = uv().sub(.5).length().mul(2); k.colorNode = vec3(5, 1.6, .5).mul(smoothstep(.12, .05, d)).add(vec3(1.6, .5, .14).mul(smoothstep(1, 0, d).pow(2.4))).mul(this.kern).mul(float(1)); this.glut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), k); S.add(this.glut); this.zurueck();

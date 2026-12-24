@@ -1,6 +1,6 @@
 """Erzeugt den Funkverkehr mit Pocket TTS (lokal). Aufruf: ~/projects/lilly-beyond-talk/.venv/bin/python tools/stimmen.py [name ...]
 Nur mitgelieferte Stimmen, keine geklonte. Zahlen werden am Stück gesprochen und an den Pausen getrennt."""
-import subprocess, sys, tempfile, os, numpy as np, scipy.io.wavfile as wav
+import difflib, re, subprocess, sys, tempfile, os, numpy as np, scipy.io.wavfile as wav
 from pocket_tts import TTSModel
 SPRECHER = {'F': 'juergen', '2': 'marius', '3': 'azelma'}
 TEXTE = {
@@ -18,7 +18,24 @@ TEXTE = {
  'treffer': ('2', 'Volltreffer! Limit aufgehoben!'),
  'habihn': ('2', 'Hab ihn! Limit aufgehoben. Der Kern gehört dir.'),
  'kern': ('2', 'Da vorne ist der Kern! Gleich sind wir da!'),
+ 'u_links': ('F', 'Kurze Unterweisung. Zieh nach links!'),
+ 'u_rechts': ('F', 'Gut. Und jetzt nach rechts!'),
+ 'u_hoch': ('F', 'Jetzt nach oben!'),
+ 'u_runter': ('F', 'Und wieder nach unten!'),
+ 'u_feuer': ('F', 'Sehr gut. Drei Kleine voraus. Hol sie dir!'),
+ 'u_rolle': ('F', 'Und jetzt eine Fassrolle!'),
+ 'u_fertig': ('F', 'Sauber geflogen. Du bist bereit.'),
+ 'drueber': ('F', 'Jetzt oben drüber!'),
+ 'drunter': ('F', 'Flieg drunter durch!'),
+ 'saeulen': ('F', 'Achtung, Säulen! Links oder rechts vorbei!'),
+ 'tor': ('F', 'Da ist ein Tor! Mitten durch!'),
 }
+norm = lambda s: re.sub(r'[^a-zäöüß ]', '', s.lower()).split()
+def hoeren(l, sr):
+    d = tempfile.mkdtemp(); fs = []
+    for i, a in enumerate(l):
+        r, f = f'{d}/r{i}.wav', f'{d}/{i}.wav'; wav.write(r, sr, (a / np.abs(a).max() * 30000).astype(np.int16)); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', r, '-af', 'adelay=250,apad=pad_dur=0.4', '-ar', '16000', f], check=True); fs.append(f)
+    subprocess.run(['whisper-cli', '-m', os.path.expanduser('~/models/whisper/ggml-large-v3-turbo.bin'), '-l', 'de', '-nt', '-np', '-otxt', *fs], capture_output=True); return [open(f + '.txt').read().strip() for f in fs]
 def schreibe(name, a, sr):
     a = a / max(1e-6, np.abs(a).max()) * .9
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: pass
@@ -37,7 +54,7 @@ if __name__ == '__main__':
     m = TTSModel.load_model(language='german_24l'); sr = m.sample_rate; st = {k: m.get_state_for_audio_prompt(v) for k, v in SPRECHER.items()}
     for name, (wer, text) in TEXTE.items():
         if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
-        if name != 'zahlen': a = m.generate_audio(st[wer], text).numpy(); schreibe(name, a, sr); print(name, round(len(a) / sr, 2), 's', flush=True); continue
+        if name != 'zahlen': l = [m.generate_audio(st[wer], text).numpy() for _ in range(3)]; t = hoeren(l, sr); q = [difflib.SequenceMatcher(None, norm(text), norm(x)).ratio() for x in t]; i = int(np.argmax(q)); schreibe(name, l[i], sr); print(name, round(q[i], 2), t[i], flush=True); continue
         for versuch in range(8):
             t = stuecke(m.generate_audio(st[wer], text).numpy(), sr); print('zahlen: Teile', len(t), [round(len(x) / sr, 2) for x in t], flush=True)
             if len(t) == 6: [schreibe(k, x, sr) for k, x in zip(['z5', 'z4', 'z3', 'z2', 'z1', 'los'], t)]; break

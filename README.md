@@ -15,7 +15,7 @@ three.js 0.188 (WebGPU, TSL), TypeScript, Vite. Panzerung, Modelle und Ton werde
 Musik: Liegt `public/music/musik.mp3` da, ersetzt sie die erzeugte Musik. Sie läuft als Schleife durch: im Hangar dumpf, ab dem Katapult offen, im Graben voll (`datStueck` in `src/ton.ts`).
 
 ## Prüfen
-- `node tools/durchlauf.mjs auto|tasten <bilderordner>` spielt das Stück durch (Dev-Server muss laufen)
+- `node tools/durchlauf.mjs auto|graben|tasten <bilderordner>` spielt das Stück durch (Dev-Server muss laufen)
 - `node tools/foto.mjs <ordner> "name|auto&phase=graben&s=3000&unsterblich|4,9"` macht Bilder und misst die Bildzeit
 - `node tools/feuer.mjs` prüft, dass ohne Druck kein Schuss fällt
 - Schalter in der Adresse: `auto`, `still` (Autopilot schießt nicht), `phase`, `s` (Startstelle im Graben), `unsterblich`, `fest` (Auflösung nicht senken), `px`, `webgl`
@@ -25,6 +25,9 @@ Keine.
 
 ## Deploy
 Nur lokal.
+
+## Ablauf im Graben
+Bis 2700 nur Querbalken (die ersten vier mit Ansage), bis 3900 nur Säulen, bis 5400 beides, dann Tore, ab 7200 alles gemischt. Kontrollpunkte bei 2700, 5400, 7900. Rate Limiter ab 4500. Stellschrauben: `wahl` in `src/graben.ts`, `WELLEN` und `UEBUNG` in `src/main.ts`.
 
 ## Sprache
 `public/stimmen/*.mp3`, erzeugt mit `tools/stimmen.py` (Pocket TTS lokal, mitgelieferte Stimmen: Flugleitung juergen, Funke 2 marius, Funke 3 azelma). Pocket TTS verspricht sich oft: neue Zeilen mehrfach erzeugen und mit `whisper-cli` gegenhören.
