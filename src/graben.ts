@@ -32,6 +32,8 @@ export class Graben {
       for (let i = 0; i < 9; i++) { const s = z() < .5 ? -1 : 1, d = .7 + z() * 1.8; r.dazu(s * (X - 1.4 - d - z() * 2), U + 3 + z() * (O - U - 7), m, d, d, T * (.3 + z() * .7)); }
       for (let i = 0; i < 3; i++) { const zz = z0 - 40 - i * 80; for (const s of [-1, 1]) { q.dazu(s * (X - 1.6), (U + O) / 2, zz, 4.2, O - U, 5.5); o.dazu(s * (X - 3.8), O - 6, zz, .25, 8, 1.1); g.dazu(s * (X - 3.8), U + 8, zz, .25, 9, .7); } q.dazu(0, U + .8, zz, X * 2, 2.6, 5.5); }
       for (const s of [-1, 1]) { o.dazu(s * (X + .3), O + .3, m, .9, .7, T); for (let i = 0; i < 4; i++) g.dazu(s * (X - .3), U + 1.6, z0 - 30 - i * 60, .6, .6, 46); } g.dazu(-8, U + .15, m, .35, .3, T).dazu(8, U + .15, m, .35, .3, T);
+      // Geschlossener Abschnitt: Decke, Rippen, Leuchtringe
+      if (z0 <= -8160 && z0 > -9840) { q.dazu(0, O + 9, m, 2 * X + 60, 16, T); for (let i = 0; i < 46; i++) { const b = 2 + z() * 12, h = .6 + z() * z() * 3; q.dazu((z() * 2 - 1) * (X - 5), O + 1.2 - h / 2, z0 - z() * T, b, h, 3 + z() * 30); } for (let i = 0; i < 4; i++) { const zz = z0 - 30 - i * 60; o.dazu(0, O + .4, zz, X * 1.5, .5, 1.3).dazu(-X + .4, (U + O) / 2, zz, .5, (O - U) * .7, 1.3).dazu(X - .4, (U + O) / 2, zz, .5, (O - U) * .7, 1.3); } }
       S.add(q.netz(mat), o.netz(or), g.netz(gr), r.netz(rohrM, zyl));
     }
     // Hindernisse, vorne leuchtend gerahmt

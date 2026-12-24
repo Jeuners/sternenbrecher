@@ -17,7 +17,7 @@ export class Ton {
     const n = c.createBufferSource(); n.buffer = this.rausch; n.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260; const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 600; nf.Q.value = .45; const ng = c.createGain(); ng.gain.value = 0; const np = c.createStereoPanner(); n.connect(hp).connect(nf).connect(ng).connect(np).connect(this.fx); n.start();
     const g = c.createGain(); g.gain.value = 0; g.connect(np); const o = [523, 785].map(h => { const x = c.createOscillator(); x.type = 'sine'; x.frequency.value = h; x.connect(g); x.start(); return x; }); this.mot = { o, g, ng, nf, np };
     this.naechst = c.currentTime + .1; setInterval(() => this.musik(), 40);
-    for (const id of ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor', 'k_eine', 'k_aus', 'k_jetzt', 'k_drin', 'f_jubel', 's_sog', 's_loch', 'e_zurueck', 'e_klein', 'neujahr']) fetch(`stimmen/${id}.mp3`).then(r => r.arrayBuffer()).then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
+    for (const id of ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor', 'w_eins', 'w_zwei', 'w_drei', 'w_flotte', 'w_frei', 'k_eine', 'k_aus', 'k_jetzt', 'k_drin', 'f_jubel', 's_sog', 's_loch', 'e_zurueck', 'e_klein', 'neujahr']) fetch(`stimmen/${id}.mp3`).then(r => r.arrayBuffer()).then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
     for (const n of ['musik', 'graben'] as Name[]) fetch(`music/${n}.mp3`).then(async r => {
       if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') ?? '')) return; const b = await c.decodeAudioData(await r.arrayBuffer()), N = Math.round(.05 * b.sampleRate), A = Math.round(SCHLEIFE[n].von * b.sampleRate), E = Math.round(SCHLEIFE[n].bis * b.sampleRate);
       // Schleifenende in den Vorlauf des Schleifenanfangs überblenden, damit der Sprung nicht knackt
@@ -62,6 +62,8 @@ export class Ton {
   feuerwerk(pan: number) { this.stoss('rausch', 3200, 300, .55, .13, pan, 'lowpass', .9); this.stoss('rausch', 7000, 3000, .9, .035, pan, 'bandpass', .6); }
   bombe() { this.stoss('sine', 620, 70, 1.6, .35, 0, 'lowpass', .6); this.stoss('rausch', 300, 2400, 1.2, .3, 0, 'bandpass', .5); }
   sog(d: number) { this.stoss('sine', 30, 75, d, .5); this.stoss('rausch', 90, 900, d, .22, 0, 'bandpass', .8); }
+  /** Ferner Strahlschuss der Kreuzer. */
+  fern(pan: number) { this.stoss('sawtooth', 900, 140, .5, .05, pan, 'lowpass', .9); this.stoss('rausch', 2600, 300, .7, .05, pan, 'bandpass', .7); }
   pause(p: boolean) { if (this.c) void (p ? this.c.suspend() : this.c.resume()); }
   alarm() { this.stoss('sawtooth', 520, 390, .55, .045, .3, 'lowpass', .9); }
   warnung() { this.stoss('square', 980, 980, .09, .05); }
