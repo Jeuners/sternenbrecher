@@ -15,7 +15,7 @@ export const GROESSE = 760, TEILE = [RUMPF, ...ARME, ...BEINE];
 export const BRUCH = { arme: [.444, .889], beine: [3.556, 4.0, 4.444, 4.889], ende: 7.111 };
 interface Zelle { m: THREE.Vector3; h: THREE.Vector3; teil: number; ab: number; w: THREE.Vector3 }
 export class Festung {
-  g = new THREE.Group(); private augen: THREE.Group[] = []; private blinz = 2; zeit = uniform(-1); druck = uniform(0); zellen: Zelle[] = [];
+  g = new THREE.Group(); augen: THREE.Group[] = []; private blinz = 2; zeit = uniform(-1); druck = uniform(0); zellen: Zelle[] = [];
   constructor(l: Lager, treffer: { ab: number; p: THREE.Vector3; r: number }[] = []) {
     const S = GROESSE, z = zufall(1234), z1 = () => z() * 2 - 1, q: THREE.BufferGeometry[] = [], kante: THREE.BufferGeometry[] = [], gruen: THREE.BufferGeometry[] = [], { zeit, druck } = this, weit = new THREE.Vector3();
     // Unregelmäßige Bruchstücke: jedes Teil wird wiederholt an zufälliger Stelle geteilt

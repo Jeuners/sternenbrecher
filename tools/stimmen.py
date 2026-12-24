@@ -31,6 +31,8 @@ TEXTE = {
  'tor': ('F', 'Da ist ein Tor! Mitten durch!'),
  'laser': ('F', 'Laserzaun! Flieg durch die Lücke!'),
  'rakete': ('F', 'Deine Raketen sind scharf! Hol sie dir alle auf einmal!'),
+ 'auge_laden': ('F', 'Achtung, die Augen laden auf! Sofort ausweichen!'),
+ 'auge_weg': ('2', 'Oh nein! Der Kreuzer ist explodiert!'),
  'w_eins': ('2', 'Achtung, da kommen welche! Feuer frei!'),
  'w_zwei': ('F', 'Gut so! Da kommt die nächste Welle!'),
  'w_drei': ('F', 'Letzte Welle! Gleich ist der Weg frei!'),
