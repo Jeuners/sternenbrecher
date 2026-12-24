@@ -5,7 +5,7 @@ import { leucht, panzerMaterial, Quader, zufall } from './panzer';
 import { geschuetz, type Lager } from './schiffe';
 import { nebelHimmel, sterne } from './himmel';
 import { drohne } from './kerlchen';
-import { feuerball } from './finale';
+import { feuerball } from './kugel';
 
 export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 11800, ENDE: 14400, PX: 6, PY: -8, FX: 20, FU: -18.5, FO: 12 };
 export interface Kasten { x0: number; x1: number; y0: number; y1: number }

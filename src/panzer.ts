@@ -1,6 +1,6 @@
 // Erzeugte Panzerung: ein Höhenfeld aus Platten, Rohren und Lüftern, daraus Normalen, Verschattung und Leuchtfenster.
 import * as THREE from 'three/webgpu';
-import { abs, cameraViewMatrix, float, mix, normalLocal, normalWorldGeometry, normalize, positionLocal, positionWorld, sign, step, texture, transformNormalToView, vec3, vec4 } from 'three/tsl';
+import { abs, cameraViewMatrix, float, mix, normalGeometry, normalLocal, normalWorldGeometry, normalize, positionGeometry, positionLocal, positionWorld, sign, step, texture, transformNormalToView, varying, vec3, vec4 } from 'three/tsl';
 
 export const zufall = (s: number) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -42,17 +42,17 @@ export function erzeugePanzer(saat: number, dicht: number): Panzer {
   return { normal: mach(n), flaeche: mach(f) };
 }
 
-export interface PanzerWahl { skala: number; farbe: [number, number, number]; glut: [number, number, number]; glutStaerke?: number; metall?: number; rau?: number; relief?: number; schwelle?: number; lokal?: boolean; extra?: (p: any, albedo: any) => any }
+export interface PanzerWahl { skala: number; farbe: [number, number, number]; glut: [number, number, number]; glutStaerke?: number; metall?: number; rau?: number; relief?: number; schwelle?: number; lokal?: boolean; extra?: (p: any, albedo: any) => any; dreh?: (n: any) => any }
 
 /** Material, das die Panzerung achsenweise auf Flächen legt (ohne UVs, passt damit auf jede Quadergröße). */
 export function panzerMaterial(p: Panzer, w: PanzerWahl) {
-  const m = new THREE.MeshStandardNodeMaterial(), ort: any = w.lokal ? positionLocal.toVarying() : positionWorld, n: any = w.lokal ? normalLocal.toVarying() : normalWorldGeometry;
+  const m = new THREE.MeshStandardNodeMaterial(), ort: any = w.dreh ? varying(positionGeometry) : w.lokal ? positionLocal.toVarying() : positionWorld, n: any = w.dreh ? varying(normalGeometry) : w.lokal ? normalLocal.toVarying() : normalWorldGeometry;
   const a: any = abs(n), ax: any = step(.6, a.x), ay: any = step(.6, a.y), q: any = ort.div(w.skala);
   const uv: any = (mix as any)((mix as any)(q.xy, q.zy, ax), q.xz, ay);
   const t: any = mix(vec3(1, 0, 0), vec3(0, 0, 1), ax), b: any = mix(vec3(0, 1, 0), vec3(0, 0, 1), ay);
   const nt: any = texture(p.normal, uv), fl: any = texture(p.flaeche, uv), grob: any = texture(p.flaeche, uv.mul(.17).add(.37));
   const d = nt.xy.sub(.5).mul(2 * (w.relief ?? 1.3)), nn = (normalize as any)(n.add(t.mul(d.x)).add(b.mul(d.y)));
-  m.normalNode = w.lokal ? transformNormalToView(nn as any) as any : normalize((cameraViewMatrix as any).mul(vec4(nn, 0)).xyz);
+  m.normalNode = w.lokal ? transformNormalToView((w.dreh ? w.dreh(nn) : nn) as any) as any : normalize((cameraViewMatrix as any).mul(vec4(nn, 0)).xyz);
   const albedo: any = vec3(...w.farbe).mul(fl.r.mul(1.5).add(.1)).mul(grob.r.mul(1.7).add(.1)).mul(fl.g);
   m.colorNode = albedo; m.metalnessNode = float(w.metall ?? .55); m.roughnessNode = fl.a.mul(w.rau ?? .8).clamp(.12, 1);
   let e: any = vec3(...w.glut).mul(fl.b).mul(w.glutStaerke ?? 3).mul(step(w.schwelle ?? .5, grob.r));

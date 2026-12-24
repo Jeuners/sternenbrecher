@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraProjectionMatrix, cameraViewMatrix, float, mx_fractal_noise_float, positionGeometry, positionWorldDirection, smoothstep, uniform, uv, varying, vec3, vec4 } from 'three/tsl';
 import { drohne, Festung } from './kerlchen';
+import { TREFFER } from './finale';
 import type { Drohne } from './graben';
 import { zufall } from './panzer';
 import { jaeger, type Lager } from './schiffe';
@@ -22,7 +23,7 @@ export class Weltraum {
   static ORT = -13200;
   constructor(l: Lager) {
     this.szene.backgroundNode = nebelHimmel(); this.szene.add(sterne()); const sonne = new THREE.DirectionalLight(0xffc9a0, 3.4); sonne.position.set(-.7, .6, .75); const gegen = new THREE.DirectionalLight(0x3a78ff, .9); gegen.position.set(.9, -.4, .3); this.szene.add(sonne, gegen, new THREE.HemisphereLight(0x55606a, 0x1a0c06, .5));
-    this.festung = new Festung(l); this.station.add(this.festung.g);
+    this.festung = new Festung(l, TREFFER.filter(t => t.loch).map(t => ({ ab: t.ab, p: t.p, r: t.loch }))); this.station.add(this.festung.g);
     const schein = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); schein.fog = false; schein.colorNode = vec3(1, .32, .1).mul(smoothstep(1, 0, uv().sub(.5).length().mul(2)).pow(2.6)).mul(float(.5)).mul(this.kern); const s = new THREE.Mesh(new THREE.PlaneGeometry(15000, 13000), schein); s.position.z = -2600; this.station.add(s);
     this.station.position.set(0, 900, Weltraum.ORT); this.station.rotation.set(.07, .2, .02); this.szene.add(this.station);
     for (let i = 0; i < 3; i++) { const g = drohne(l); g.visible = false; this.szene.add(g); this.ziele.push({ g, leben: 0, p: g.position, uhr: 0, blitz: 0, abstand: 0, ox: (i - 1) * 24, oy: i === 1 ? 12 : 2, t: i * 2 }); }
