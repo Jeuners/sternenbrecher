@@ -29,6 +29,7 @@ TEXTE = {
  'drunter': ('F', 'Flieg drunter durch!'),
  'saeulen': ('F', 'Achtung, Säulen! Links oder rechts vorbei!'),
  'tor': ('F', 'Da ist ein Tor! Mitten durch!'),
+ 'laser': ('F', 'Laserzaun! Flieg durch die Lücke!'),
  'w_eins': ('2', 'Achtung, da kommen welche! Feuer frei!'),
  'w_zwei': ('F', 'Gut so! Da kommt die nächste Welle!'),
  'w_drei': ('F', 'Letzte Welle! Gleich ist der Weg frei!'),

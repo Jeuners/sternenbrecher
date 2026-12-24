@@ -9,7 +9,7 @@ import { feuerball } from './kugel';
 
 export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 11800, ENDE: 14400, PX: 6, PY: -8, FX: 20, FU: -18.5, FO: 12 };
 export interface Kasten { x0: number; x1: number; y0: number; y1: number }
-export interface Hindernis { gesagt?: boolean; art: number; ansage?: 'drueber' | 'drunter' | 'saeulen' | 'tor'; z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
+export interface Hindernis { gesagt?: boolean; art: number; ansage?: 'drueber' | 'drunter' | 'saeulen' | 'tor' | 'laser'; laser?: { hoch: boolean; c: number; netze: THREE.Group[] }; z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
 export interface Drohne extends Turm { abstand: number; ox: number; oy: number; t: number }
 export interface Turm { g: THREE.Group; leben: number; p: THREE.Vector3; uhr: number; blitz: number }
 
@@ -38,15 +38,20 @@ export class Graben {
     }
     // Hindernisse, vorne leuchtend gerahmt
     const rahmen = (q: Quader, k: Kasten, zz: number) => { const b = k.x1 - k.x0, h = k.y1 - k.y0, x = (k.x0 + k.x1) / 2, y = (k.y0 + k.y1) / 2; q.dazu(x, k.y0 + .2, zz, b, .4, .4).dazu(x, k.y1 - .2, zz, b, .4, .4).dazu(k.x0 + .2, y, zz, .4, h, .4).dazu(k.x1 - .2, y, zz, .4, h, .4); };
-    const q = new Quader(), o = new Quader(); let zz = -620, letzte = -1, nr = 0;
+    const q = new Quader(), o = new Quader(), strahl = leucht(9, .55, .4, false), kante = leucht(9, 4.5, 2.6, false); let zz = -620, letzte = -1, nr = 0;
     while (zz > -L + 500) {
       // Erst nur Balken, dann nur Säulen, dann Balken und Säulen, dann Tore dazu, zuletzt alles gemischt
-      const s = -zz, wahl = s < 2700 ? [0] : s < 3900 ? [1] : s < 5400 ? [0, 1] : s < 5800 ? [3] : s < 7200 ? [0, 1, 3] : [0, 1, 2, 3]; let art = wahl[z() * wahl.length | 0]; if (wahl.length > 1 && art === letzte) art = wahl[(wahl.indexOf(art) + 1) % wahl.length]; const neu = art !== letzte && !this.hindernisse.some(h => h.art === art); letzte = art; const h: Hindernis = { art, z: zz, t: 9, k: [], sx: 0, sy: -2 };
+      const s = -zz, wahl = s < 2700 ? [0] : s < 3900 ? [1] : s < 5400 ? [0, 1] : s < 5800 ? [3] : s < 7200 ? [0, 1, 3] : [0, 1, 2, 3]; let art = wahl[z() * wahl.length | 0]; if (wahl.length > 1 && art === letzte) art = wahl[(wahl.indexOf(art) + 1) % wahl.length]; const neu = art !== letzte && !this.hindernisse.some(h => h.art === art); if (s > 8250 && s < 9750 && letzte !== 4) art = 4; letzte = art; const h: Hindernis = { art, z: zz, t: 9, k: [], sx: 0, sy: -2 };
       const quer = (y: number, d = 3.6) => { h.k.push({ x0: -X, x1: X, y0: y - d, y1: y + d }); h.sy = y > -3 ? (y - d + G.FU) / 2 : (y + d + G.FO) / 2; }, hoch = (x: number, d = 4.4) => { h.k.push({ x0: x - d, x1: x + d, y0: U, y1: O }); h.sx = x > 0 ? (x - d - G.FX) / 2 : (x + d + G.FX) / 2; };
       if (art === 0) { if (s < 2700) { const unten = nr % 2 === 0; quer(unten ? -13 : 5.5, s < 1500 ? 4.6 : 5.6); if (nr < 4) h.ansage = unten ? 'drueber' : 'drunter'; } else quer([-11, -3.5, 5][z() * 3 | 0]); } else if (art === 1) hoch((z() * 2 - 1) * 9); else if (art === 2) { quer(z() < .5 ? -9 : 4, 2.6); hoch((z() * 2 - 1) * 7, 2.6); }
+      else if (art === 4) {
+        const hoch = this.hindernisse.filter(h => h.art === 4).length % 2 === 0, c = hoch ? (z() * 2 - 1) * 10 : -3.25 + (z() * 2 - 1) * 5, netze: THREE.Group[] = [];
+        for (const s of [-1, 1]) { const g = new THREE.Group(), a = new Quader(), b = new Quader(); for (let i = 0; i < 9; i++) { const d = i ? .34 : .8, e = s * i * 3.4, q = i ? a : b; hoch ? q.dazu(e, (U + O) / 2, 0, d, O - U, d) : q.dazu(0, e, 0, 2 * X, d, d); } g.add(a.netz(strahl), b.netz(kante)); g.position.z = zz; S.add(g); netze.push(g); }
+        h.laser = { hoch, c, netze }; hoch ? h.sx = c : h.sy = c; h.k = hoch ? [{ x0: -90, x1: c - 9, y0: U, y1: O }, { x0: c + 9, x1: 90, y0: U, y1: O }] : [{ x0: -X, x1: X, y0: -90, y1: c - 8 }, { x0: -X, x1: X, y0: c + 8, y1: 90 }];
+      }
       else { const cx = (z() * 2 - 1) * 9, netze: THREE.Group[] = []; for (const s of [-1, 1]) { const g = new THREE.Group(), a = new Quader().dazu(s * 27, (U + O) / 2, 0, 54, O - U, 9), b = new Quader(); for (let i = 0; i < 9; i++) a.dazu(s * (4 + z() * 26), U + 4 + z() * 32, 4.8, 3 + z() * 7, 2 + z() * 6, 2); b.dazu(s * .3, (U + O) / 2, 4.7, .6, O - U, .5); g.add(a.netz(hin), b.netz(or)); g.position.z = zz; S.add(g); netze.push(g); } h.tor = { cx, netze, spalt: 30 }; h.sx = cx; h.k = [{ x0: -90, x1: cx - 30, y0: U, y1: O }, { x0: cx + 30, x1: 90, y0: U, y1: O }]; }
-      if (!h.tor) for (const k of h.k) { q.dazu((k.x0 + k.x1) / 2, (k.y0 + k.y1) / 2, zz, k.x1 - k.x0, k.y1 - k.y0, h.t); rahmen(o, k, zz + h.t / 2 + .15); }
-      if (neu && art === 1) h.ansage = 'saeulen'; if (neu && art === 3) h.ansage = 'tor'; nr++; this.hindernisse.push(h); zz -= s < 1800 ? 400 : 330 - 90 * Math.min(1, s / 8000) + z() * 70;
+      if (!h.tor && !h.laser) for (const k of h.k) { q.dazu((k.x0 + k.x1) / 2, (k.y0 + k.y1) / 2, zz, k.x1 - k.x0, k.y1 - k.y0, h.t); rahmen(o, k, zz + h.t / 2 + .15); }
+      if (neu && art === 1) h.ansage = 'saeulen'; if (neu && art === 3) h.ansage = 'tor'; if (neu && art === 4) h.ansage = 'laser'; nr++; this.hindernisse.push(h); zz -= s < 1800 ? 400 : 330 - 90 * Math.min(1, s / 8000) + z() * 70;
     }
     S.add(q.netz(hin), o.netz(or)); 
     for (let s = 1650; s < L - 500; s += (s < 4000 ? 230 : 130) + z() * 95) { let p = -s; if (this.hindernisse.some(h => Math.abs(h.z - p) < 26)) p -= 45; const g = geschuetz(l), a = z(), x = a < .72 ? (z() < .5 ? -1 : 1) * (X - 7) : (z() * 2 - 1) * 11, y = a < .72 ? U + 9 + z() * 24 : U + 5.6; g.position.set(x, y, p); S.add(g); if (a < .72) S.add(new Quader().dazu(Math.sign(x) * (X - 4), y - 5.6, p, 12, 1.6, 7).netz(mat)); this.tuerme.push({ g, leben: 2, p: g.position, uhr: z() * 1.2, blitz: 0 }); }
@@ -68,6 +73,7 @@ export class Graben {
   schritt(p: THREE.Vector3, dt: number) {
     for (const d of this.drohnen) { d.g.visible = d.leben > 0; if (d.leben <= 0) continue; d.t += dt; d.abstand -= dt * (d.abstand > 170 ? 210 : 26); if (d.abstand < -14) { d.leben = 0; continue; } const w = this.weg(p.z - d.abstand), a = 1 - Math.exp(-4 * dt), x = klemm(w.sx * .8 + d.ox + Math.sin(d.t * 1.9) * 4, 18), y = klemm(w.sy + 3 + d.oy + Math.cos(d.t * 2.6) * 2.5, 14) - 1; if (d.t < 1 && d.p.z > p.z - 100) d.p.set(x, y, 0); const vx = (x - d.p.x) * a; d.p.x += vx; d.p.y += (y - d.p.y) * a; d.p.z = p.z - d.abstand; d.blitz *= Math.exp(-9 * dt); d.g.rotation.set(.1, Math.sin(d.t * 1.3) * .3, -vx * 1.2 + Math.sin(d.t * 5) * .1); d.g.scale.setScalar(.95 * (1 + d.blitz * .3)); }
     const d0 = p.z + G.ENDE, dg = Math.max(8, Math.min(2600, d0 + 6)), nah = 1 - Math.min(1, dg / 2600); this.glut.position.set(G.PX * nah, -2 + (G.PY + 2) * nah, p.z - dg); this.glut.scale.setScalar(26 + dg * .23); this.glut.visible = d0 > 20; this.kernball.t.value += dt; this.kernball.g.scale.setScalar(26 + Math.sin(this.kernball.t.value * 7) * 1.2); this.lampe.position.set(p.x, p.y + 2, p.z - 22); this.blitz.intensity *= Math.exp(-7 * dt);
+    for (const h of this.hindernisse) if (h.laser) { const l = h.laser, d = p.z - h.z, e = Math.min(1, Math.max(0, (d - 90) / 330)), c = l.c + Math.sin(d / 95) * (l.hoch ? 12 : 8) * e, w = l.hoch ? 9 : 8; l.netze.forEach((n, i) => { const s = i ? 1 : -1; n.position[l.hoch ? 'x' : 'y'] = c + s * w; n.visible = d < 1100 && d > -30; }); if (l.hoch) { h.k[0].x1 = c - w; h.k[1].x0 = c + w; } else { h.k[0].y1 = c - w; h.k[1].y0 = c + w; } }
     for (const h of this.hindernisse) if (h.tor) { const d = p.z - h.z, s = h.tor.spalt = 10.5 + 19 * Math.min(1, Math.max(0, (d - 130) / 520)); h.tor.netze[0].position.x = h.tor.cx - s; h.tor.netze[1].position.x = h.tor.cx + s; h.k[0].x1 = h.tor.cx - s; h.k[1].x0 = h.tor.cx + s; h.tor.netze.forEach(n => n.visible = d < 1900 && d > -60); }
     for (const t of this.tuerme) { const d = p.z - t.p.z; t.g.visible = t.leben > 0 && d < 1700 && d > -30; t.blitz *= Math.exp(-9 * dt); t.g.scale.setScalar(1 + t.blitz * .25); }
   }
