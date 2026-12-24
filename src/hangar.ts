@@ -1,6 +1,6 @@
 // Die eigene Basis: Hangar mit Betrieb und das Katapultrohr.
 import * as THREE from 'three/webgpu';
-import { smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
+import { cameraPosition, float, mix, normalize, positionWorld, reflector, smoothstep, texture, time, uniform, uv, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { leucht, panzerMaterial, Quader, zufall } from './panzer';
 import { jaeger, type Lager } from './schiffe';
@@ -12,7 +12,7 @@ export class Hangar {
     const S = this.szene, z = zufall(3), B = 40, H = 30, T0 = 34, R = Hangar.ROHR; S.backgroundNode = nebelHimmel(); S.add(sterne()); S.fog = new THREE.FogExp2(0x0b1016, .0045);
     const wand = panzerMaterial(l.hell, { skala: 40, farbe: [.17, .185, .205], glut: [1, .75, .45], glutStaerke: 2.4, metall: .3, rau: .85, foto: { a: l.fWand2, skala: 17, hell: 12 } }), boden = panzerMaterial(l.hell, { skala: 30, farbe: [.085, .09, .1], glut: [0, 0, 0], glutStaerke: 0, metall: .75, rau: .42, relief: .5, foto: { a: l.fBoden, skala: 14, hell: 12, relief: .7 } }), dunkel = panzerMaterial(l.borg, { skala: 14, farbe: [.09, .1, .115], glut: [.4, .7, 1], glutStaerke: 1.5, metall: .6, foto: { a: l.fWand, skala: 10, hell: 11 } });
     const w = new Quader(), d = new Quader(), licht = new Quader(), gelb = new Quader(), blau = new Quader(), tief = T0 - R, m = (T0 + R) / 2;
-    new Quader().dazu(0, -.5, m, B * 2, 1, tief).l.length; const fl = new Quader().dazu(0, -.5, m, B * 2, 1, tief).netz(boden); S.add(fl);
+    new Quader().dazu(0, -.5, m, B * 2, 1, tief).l.length; const fl = new Quader().dazu(0, -.5, m, B * 2, 1, tief).netz(boden); S.add(fl); { const sp: any = (reflector as any)({ resolutionScale: .5, bounces: false }); sp.target.rotateX(-Math.PI / 2); sp.target.position.y = .02; S.add(sp.target); const w: any = positionWorld, fl2: any = texture(l.fBoden.farbe, w.xz.div(14)).rgb.g, fl3: any = texture(l.fBoden.normal, w.xz.div(14)).xy.sub(.5).mul(.035), pf: any = smoothstep(.42, .62, texture(l.borg.flaeche, w.xz.mul(.0052)).r); sp.uvNode = sp.uvNode.add(fl3.mul(pf.oneMinus())); const nah: any = float(1).sub(normalize(cameraPosition.sub(w)).y.abs()).pow(3); boden.emissiveNode = (boden.emissiveNode as any).add(sp.rgb.min(4).mul(nah.mul(.75).add(.04)).mul(mix(float(.35), float(1), pf)).mul(fl2.mul(.9).add(.45)).mul(w.y.greaterThan(-.02).select(1, 0))); }
     w.dazu(-B, H / 2, m, 2, H, tief).dazu(B, H / 2, m, 2, H, tief).dazu(0, H, m, B * 2, 2, tief).dazu(0, H / 2, T0, B * 2, H, 2);
     w.dazu(-(B + 9) / 2, H / 2, R, B - 9, H, 3).dazu((B + 9) / 2, H / 2, R, B - 9, H, 3).dazu(0, (H + 13) / 2, R, 18, H - 13, 3);
     for (let i = 0; i < 8; i++) { const zz = T0 - 7 - i * 12.5; for (const s of [-1, 1]) { d.dazu(s * (B - 2), H / 2, zz, 3, H, 2.2).dazu(s * (B - 7), H - 3, zz, 12, 2, 2.2); licht.dazu(s * (B - 3.7), H * .4, zz, .25, 9, .35); } d.dazu(0, H - 2, zz, B * 2, 2.4, 1.6); if (i % 2 === 0) for (const x of [-22, -8, 8, 22]) licht.dazu(x, H - 3.5, zz - 6, 1, .3, 9); }
