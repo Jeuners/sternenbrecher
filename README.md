@@ -1,6 +1,6 @@
 # sternenbrecher
 
-Kinoreifes Weltraum-Actionspiel im Browser: Start aus dem eigenen Hangar, Anflug auf das Claude-Code-Kerlchen (Pixel-Maskottchen) als Borg-Festung, Grabenflug, Finale „Frohes Neues 2027“, danach das schwarze Loch.
+Kinoreifes Weltraum-Actionspiel im Browser: Start aus dem eigenen Hangar, freie Raumschlacht vor dem Claude-Code-Kerlchen (Pixel-Maskottchen) als Borg-Festung, Tiefflug über seine Oberfläche, Grabenflug, Finale „Frohes Neues 2027“, danach das schwarze Loch.
 
 ## Starten
 `npm install`, dann `npm run dev`, dann http://127.0.0.1:5210 (Brave/Chrome). Kein Dauerdienst, nur 127.0.0.1.
@@ -9,6 +9,8 @@ Kinoreifes Weltraum-Actionspiel im Browser: Start aus dem eigenen Hangar, Anflug
 three.js 0.188 (WebGPU, TSL), TypeScript, Vite. Modelle, Grundpanzerung und Effektklänge entstehen beim Laden. Dateien sind Musik, Stimmen und die Fotobilder in `public/bilder`.
 - `src/panzer.ts` Panzerungstextur und Material, `schiffe.ts` Jäger, Geschütz, Rate Limiter
 - `src/hangar.ts`, `himmel.ts` (Anflug, Station), `graben.ts` die drei Szenen, `cockpit.ts` eigene Szene über dem Bild
+- `src/freiflug.ts` freier Flug (Gieren, Nicken, weiche Grenze), Gegnerverhalten, Trümmerfeld; `flaeche.ts` Oberfläche mit Generatoren und Kollision
+- `src/bogen.ts` Kurven und Weite des Grabens
 - `src/kerlchen.ts` Festung und Drohnen in Kerlchen-Form
 - `src/explosion.ts` Volumenfeuer (Raymarching, 3D-Rauschen), Splitter, Schweife, Plasmaring, kleine Feuerbälle fürs Gefecht; `kugel.ts` Kern im Schacht
 - `src/feuerwerk.ts` Silvesterfeuerwerk um den Schriftzug
@@ -24,20 +26,24 @@ Countdown-Stimme: `tools/countdown.py` (tiefer gelegt, gedoppelt, Hall).
 Erzeugt mit ComfyUI (Skill `comfyui-h3-image`), danach aufbereitet: `tools/cockpit.py` stellt das Cockpit frei, `tools/textur.py` macht nahtlose Panzerung mit Normalen (`wand1`, `wand2`, `boden`, `brand`, `jaeger`), `tools/erde.py` stellt die Erde frei, `tools/leute.py` die Hangarcrew vor Grün. `nebel.webp` liegt dreimal um den Himmel (`nebel` in `himmel.ts`).
 
 ## Steuerung
-Maus, WASD oder Pfeiltasten zielen, linke Maustaste/Leertaste feuert, F oder rechte Maustaste startet Raketen (Ladezeit 6,5 s), Umschalt Nachbrenner, M Ton, Q/E Rolle, T Zielcomputer, B Bombe, Enter überspringt Unterweisung, Finale (nach dem Schriftzug) und Lochflug. Gamepad: linker Stick, A/RT Feuer, Y Raketen, B Bombe, X Zielcomputer, LB/RB Rolle, Start = Enter.
+Maus, WASD oder Pfeiltasten zielen, linke Maustaste/Leertaste feuert, F oder rechte Maustaste startet Raketen (Ladezeit 6,5 s), Umschalt Nachbrenner (freier Flug und Graben), M Ton, Q/E Rolle, T Zielcomputer, B Bombe, Enter überspringt Unterweisung, Finale (nach dem Schriftzug) und Lochflug. Gamepad: linker Stick, A/RT Feuer, LT Nachbrenner, Y Raketen, B Bombe, X Zielcomputer, LB/RB Rolle, Start = Enter.
 
 ## Ablauf im All
-Unterweisung → drei Angriffswellen (5, 7, 9; `kampf`) → Augenangriff (drei Schüsse auf den Spieler, einer auf einen Kreuzer; `augenAngriff`) → Countdown und Sturzflug. Schild fällt hier nie unter 15.
+Unterweisung → drei Angriffswellen (5, 7, 9; `kampf`) → Augenangriff (drei Schüsse auf den Spieler, einer auf einen Kreuzer; `augenAngriff`) → Countdown und Sturzflug. Ab der ersten Welle fliegt man frei in alle Richtungen (`flug.an`), Pfeile am Bildrand und das Radar zeigen Gegner außerhalb des Blicks. Schild fällt hier nie unter 15.
+
+## Oberfläche
+`flaeche`: drei Schildgeneratoren in beliebiger Reihenfolge zerstören, dann öffnet sich der Graben und der Einflug läuft von selbst, sobald man nahe der Lichtsäule ist. Nach 110 s hilft die Staffel mit. Schild fällt nicht unter 15. Bauwerke liegen für Kollisionen in einem Raster (`stoss`, `drin`, `hoehe`).
 
 ## Ablauf nach dem Graben
 `kern` (Bombenfenster 9,6 bis 13,2 s, ohne Zielcomputer ruhiger und mit größerem Trefferfeld) → `bombe` → `finale` (Knall auf Musik 78,33 s, Stille davor `STILLE`, Zeiten `Finale.TEXT`/`Finale.SOG`) → `loch` (`Loch.DAUER`, Musik von halbem auf normales Tempo) → `erde`. Fehlschuss führt direkt zurück zu `kern`.
 
 ## Prüfen
-- `node tools/durchlauf.mjs ganz|ende|daneben|schuss|loch <bilderordner>`: Gesamtdurchlauf (gut 3 min), Treffer, Fehlschuss, Schuss per Taste, Lochflug
+- `node tools/durchlauf.mjs ganz|ende|daneben|schuss|loch <bilderordner>`: Gesamtdurchlauf (gut 4 min), Treffer, Fehlschuss, Schuss per Taste, Lochflug
 - `node tools/pad.mjs` nachgebildetes Gamepad, `node tools/neustart.mjs <bilderordner>` Überspringen und Neustart
 - `node tools/durchlauf.mjs auto|graben|tasten <bilderordner>` spielt das Stück durch (Dev-Server muss laufen)
 - `node tools/foto.mjs <ordner> "name|auto&phase=graben&s=3000&unsterblich|4,9"` macht Bilder und misst die Bildzeit
-- `node tools/feuer.mjs` prüft, dass ohne Druck kein Schuss fällt
+- `node tools/feuer.mjs` prüft in Raum, Oberfläche und Graben, dass ohne Druck kein Schuss fällt, dazu die freie Lenkung
+- `node tools/bildzeit.mjs` misst einen ganzen Flug in Full HD, Bildzeit je Abschnitt
 - Schalter in der Adresse: `auto`, `still` (Autopilot schießt nicht), `phase`, `s` (Startstelle im Graben), `unsterblich`, `fest` (Auflösung nicht senken), `px`, `webgl`, `geuebt` (ohne Unterweisung), `augen` (direkt zum Augenangriff)
 - `BASIS=http://127.0.0.1:5211` lenkt alle Prüfungen auf einen anderen Server, z. B. `npx vite preview --port 5211` mit festem Build
 
@@ -48,7 +54,9 @@ Keine.
 Nur lokal.
 
 ## Ablauf im Graben
-Bis 2700 nur Querbalken (die ersten vier mit Ansage), bis 3900 nur Säulen, bis 5400 beides, dann Tore, ab 7200 alles gemischt. Von 8160 bis 10080 ist der Graben ein geschlossener Tunnel mit Laserzäunen, deren Lücke wandert. Kontrollpunkte bei 2700, 5400, 7900. Rate Limiter ab 4500. Stellschrauben: `wahl` in `src/graben.ts`, `WELLEN` und `UEBUNG` in `src/main.ts`.
+Die Spiellogik rechnet mit einer geraden Strecke. `src/bogen.ts` biegt beim Zeichnen alles in der Szene (`uBieg`, Eingriff in `setupPositionView`); was auf der CPU ins Bild gerechnet wird (Kamera, Marken, Lichter), geht durch `bieg()`. `ABSCHNITTE` legt fest, wo der Graben weit, eng, geteilt oder eine Halle ist. An den Gabelungen (2800 bis 3900, 9950 bis 11050) führt links ein Tunnel mit Balken, rechts der offene Weg mit Säulen und Geschützen.
+
+Anfangs nur Querbalken (die ersten vier mit Ansage), in weiten Abschnitten Säulenwälder, später Tore, ab 7200 gemischt. Von 8160 bis 10080 ist der Graben ein geschlossener Tunnel mit Laserzäunen, deren Lücke wandert. Kontrollpunkte bei 2700, 5400, 7900. Rate Limiter ab 4500. Stellschrauben: `wahl` in `src/graben.ts`, `WELLEN` und `UEBUNG` in `src/main.ts`.
 
 ## Sprache
 `public/stimmen/*.mp3`, erzeugt mit `tools/stimmen.py` (Pocket TTS lokal, mitgelieferte Stimmen: Flugleitung juergen, Funke 2 marius, Funke 3 azelma). Pocket TTS verspricht sich oft: neue Zeilen mehrfach erzeugen und mit `whisper-cli` gegenhören.
