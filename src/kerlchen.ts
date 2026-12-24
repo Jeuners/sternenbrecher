@@ -1,5 +1,6 @@
 // Das Claude-Code-Kerlchen aus Klötzen: einmal als Festung (Borg-Bauart), einmal als kleine Drohne.
 import * as THREE from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { attribute, exp, float, normalize, positionGeometry, smoothstep, texture3D, uniform, varying, vec3, vec4 } from 'three/tsl';
 import { drehe, rauschen, wegF } from './explosion';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -51,8 +52,13 @@ export class Festung {
   schritt(dt: number, x: number, y: number, wach: number, schreck = 0) { if (schreck) { this.blinz = 9; for (const a of this.augen) { a.scale.set(1 + schreck * .12, 1 + schreck * .22, 1); const p = a.userData.p as THREE.Mesh; p.scale.setScalar(1 - schreck * .45); p.position.x *= .9; p.position.y *= .9; } return; } for (const a of this.augen) { a.scale.x = 1; (a.userData.p as THREE.Mesh).scale.setScalar(1); } if ((this.blinz -= dt) < -.16) this.blinz = 1.6 + Math.random() * 2.4; const zu = this.blinz < 0 ? Math.max(.06, Math.abs(this.blinz + .08) / .08) : 1; for (const a of this.augen) { a.scale.y = zu * (.12 + .88 * wach); const p = a.userData.p as THREE.Mesh; p.position.x += (THREE.MathUtils.clamp(x, -1, 1) * 210 - p.position.x) * Math.min(1, dt * 5); p.position.y += (THREE.MathUtils.clamp(y, -1, 1) * 330 - p.position.y) * Math.min(1, dt * 5); } }
 }
 
-let gK: THREE.BufferGeometry, gA: THREE.BufferGeometry, mK: THREE.MeshStandardMaterial;
+let gK: THREE.BufferGeometry, gA: THREE.BufferGeometry, gD: THREE.BufferGeometry, mK: THREE.Material;
 export function drohne(l: Lager) {
-  if (!gK) { const b = (x: number, y: number, z: number, w: number, h: number, t: number) => new THREE.BoxGeometry(w, h, t).translate(x, y, z); gK = mergeGeometries([b(0, .55, 0, 8, 5, 4), ...[...ARME, ...BEINE].map(([x, y, w, h, t]) => b(x, y, 0, w, h, t * .8))])!; gA = mergeGeometries(AUGEN.map(x => b(x, AY, 2.02, .95, 1.6, .2)))!; mK = new THREE.MeshStandardMaterial({ color: 0xd97757, roughness: .55, metalness: .15, emissive: 0xd9501e, emissiveIntensity: .45 }); }
-  const g = new THREE.Group(); g.add(new THREE.Mesh(gK, mK), new THREE.Mesh(gA, l.gruen)); return g;
+  if (!gK) {
+    const b = (x: number, y: number, z: number, w: number, h: number, t: number, r = .16) => { const g = new RoundedBoxGeometry(w, h, t, 3, r).translate(x, y, z), n = g.index ? g.toNonIndexed() : g; return n; }, z = zufall(11);
+    gK = mergeGeometries([b(0, .55, 0, 8, 5, 4, .28), ...[...ARME, ...BEINE].map(([x, y, w, h, t]) => b(x, y, 0, w, h, t * .8))])!; gA = mergeGeometries(AUGEN.map(x => b(x, AY, 2.02, .95, 1.6, .2, .06)))!;
+    const teile = AUGEN.map(x => b(x, AY, 1.98, 1.35, 2, .16, .06)); for (let i = 0; i < 46; i++) { const w = .3 + z() * 1.3, h = .2 + z() * .7, f = z(); f < .6 ? teile.push(b((z() * 2 - 1) * 3.2, .55 + (z() * 2 - 1) * 1.9, -2.02, w, h, .3 + z() * .3, .05)) : f < .8 ? teile.push(b((z() * 2 - 1) * 3.2, 3.05, (z() * 2 - 1) * 1.4, w, .25, h * 1.4, .05)) : teile.push(b((z() < .5 ? -1 : 1) * 4.02, .55 + (z() * 2 - 1) * 1.8, (z() * 2 - 1) * 1.3, .22, h, w, .05)); } gD = mergeGeometries(teile)!;
+    mK = panzerMaterial(l.hell, { skala: 9, farbe: [.8, .17, .05], glut: [1, .4, .1], glutStaerke: 0, metall: .35, rau: .7, relief: .8, lokal: true, foto: { a: l.fJaeger, skala: 7, hell: 1.25, relief: 1.1 }, extra: (_: any, a: any) => a.mul(vec3(.4, .34, .3)) });
+  }
+  const g = new THREE.Group(); g.add(new THREE.Mesh(gK, mK), new THREE.Mesh(gA, l.gruen), new THREE.Mesh(gD, l.mDunkel)); return g;
 }

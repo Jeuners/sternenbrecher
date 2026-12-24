@@ -37,14 +37,14 @@ TEXTE = {
  'w_flotte': ('3', 'Unsere Kreuzer geben uns Deckung!'),
  'w_frei': ('F', 'Der Weg ist frei! Mir nach!'),
  'k_eine': ('F', 'Da ist der Kern. Du hast nur eine einzige Bombe.'),
- 'k_aus': ('2', 'Schalt den Zielcomputer aus. Vertrau deinem Gefühl.'),
+ 'k_aus': ('2', 'Mach den Computer aus! Vertrau dir selbst!'),
  'k_jetzt': ('F', 'Jetzt! Bombe los!'),
  'k_drin': ('F', 'Die Bombe ist drin! Nichts wie raus hier!'),
  'f_jubel': ('F', 'Ja! Wir haben es geschafft!'),
- 's_sog': ('3', 'Moment mal. Da stimmt etwas nicht.'),
+ 's_sog': ('3', 'Achtung! Da zieht uns etwas rein!'),
  's_loch': ('F', 'Achtung! Der Kern wird zum schwarzen Loch! Festhalten!'),
  'e_zurueck': ('F', 'Willkommen zurück, Pilot. Frohes neues Jahr!'),
- 'e_klein': ('2', 'Guck mal da drüben. Einer hat überlebt.'),
+ 'e_klein': ('2', 'Schaut mal, da drüben! Einer lebt noch!'),
 }
 norm = lambda s: re.sub(r'[^a-zäöüß ]', '', s.lower()).split()
 def hoeren(l, sr):

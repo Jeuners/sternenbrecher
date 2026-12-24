@@ -6,7 +6,7 @@ import { jaeger, type Lager } from './schiffe';
 import { nebelHimmel, sterne } from './himmel';
 
 /** Breite, Höhe in Metern und Fußpunkt der Figurenbilder. */
-const MASS = { lotse1: [1.35, 2.75, .5], lotse2: [2.4, 2.1, .5], tech1: [.8, 2.1, .5], tech2: [1, 2.1, .5], tech3: [.9, 2.1, .5] } as Record<'lotse1' | 'lotse2' | 'tech1' | 'tech2' | 'tech3', number[]>;
+const MASS = { lotse1: [1.38, 2.75, .49], lotse2: [1.93, 2.24, .5], tech1: [.86, 2.1, .27], tech2: [1.34, 2.1, .375], tech3: [.9, 2.1, .5] } as Record<'lotse1' | 'lotse2' | 'tech1' | 'tech2' | 'tech3', number[]>;
 
 export class Hangar {
   szene = new THREE.Scene(); static ROHR = -64; static ENDE = -640; private warn: THREE.PointLight[] = []; private balken: THREE.Mesh[] = []; private lotsen: THREE.Group[][] = []; private leute: THREE.Group[] = []; laeufer = uniform(0);
