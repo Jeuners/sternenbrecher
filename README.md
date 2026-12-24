@@ -1,13 +1,25 @@
 # sternenbrecher
 
-Kinoreifes Weltraum-Actionspiel im Browser: Hangarstart, Grabenflug durch das Claude-Borg-Schiff, Finale Frohes Neues 2027
+Kinoreifes Weltraum-Actionspiel im Browser: Start aus dem eigenen Hangar, Anflug auf eine Festung in Form des Claude-Sterns (gebaut wie ein Borg-Mutterschiff), Grabenflug, Finale „Frohes Neues 2027“, danach das schwarze Loch.
 
 ## Starten
-(noch offen: wie man es startet)
+`npm install`, dann `npm run dev`, dann http://127.0.0.1:5210 (Brave/Chrome). Kein Dauerdienst, nur 127.0.0.1.
+
+## Technik
+three.js 0.188 (WebGPU, TSL), TypeScript, Vite. Panzerung, Modelle und Ton werden beim Laden erzeugt, es gibt keine Asset-Dateien.
+- `src/panzer.ts` Panzerungstextur und Material, `schiffe.ts` Jäger, Geschütz, Rate Limiter
+- `src/hangar.ts`, `himmel.ts` (Anflug, Station), `graben.ts` die drei Szenen, `cockpit.ts` eigene Szene über dem Bild
+- `src/effekte.ts` Partikel, Geschosse, Trümmer, `ton.ts` Effekte und Musik, `main.ts` Ablauf und Bildnachbearbeitung
+
+Musik: `public/music/hangar.mp3` und `run.mp3` ersetzen die erzeugte Musik, sobald sie dort liegen (`finale.mp3` ist vorgesehen).
+
+## Prüfen
+- `node tools/durchlauf.mjs auto|tasten <bilderordner>` spielt das Stück durch (Dev-Server muss laufen)
+- `node tools/foto.mjs <ordner> "name|auto&phase=graben&s=3000&unsterblich|4,9"` macht Bilder und misst die Bildzeit
+- Schalter in der Adresse: `auto`, `phase`, `s` (Startstelle im Graben), `unsterblich`, `fest` (Auflösung nicht senken), `px`, `webgl`
 
 ## Daten und Secrets
-- Daten: `data/` (nicht in Git)
-- Secrets: `.env` (chmod 600, nicht in Git), Namen in `.env.example`
+Keine.
 
 ## Deploy
-(noch offen)
+Nur lokal.

@@ -1,0 +1,55 @@
+// Der Graben im Strahl: Panzerwände, Hindernisse mit Durchlass, Geschütze.
+import * as THREE from 'three/webgpu';
+import { float, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { leucht, panzerMaterial, Quader, zufall } from './panzer';
+import { geschuetz, type Lager } from './schiffe';
+import { nebelHimmel, sterne } from './himmel';
+
+export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 9400, FX: 20, FU: -18.5, FO: 12 };
+export interface Kasten { x0: number; x1: number; y0: number; y1: number }
+export interface Hindernis { z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
+export interface Turm { g: THREE.Group; leben: number; p: THREE.Vector3; uhr: number; blitz: number }
+
+export class Graben {
+  szene = new THREE.Scene(); hindernisse: Hindernis[] = []; tuerme: Turm[] = []; kern = uniform(1); private glut: THREE.Mesh; lampe = new THREE.PointLight(0x9fd0ff, 500, 130, 1.6); blitz = new THREE.PointLight(0xff8030, 0, 220, 1.5);
+  constructor(l: Lager) {
+    const S = this.szene, z = zufall(2027), { X, UNTEN: U, OBEN: O, LAENGE: L } = G; S.backgroundNode = nebelHimmel(); S.add(sterne()); S.fog = new THREE.FogExp2(0x04120b, .00125);
+    const sonne = new THREE.DirectionalLight(0xffb27a, 2.6); sonne.position.set(.55, 1, .25); S.add(sonne, new THREE.HemisphereLight(0x4a5a66, 0x0c3a20, .9), this.lampe, this.blitz);
+    // Streulicht der Leuchtbänder direkt im Material: grün von unten, orange von der Oberkante
+    const extra = (p: any, a: any) => { const puls: any = p.z.mul(Math.PI / 50).cos().mul(.5).add(.5).pow(2).mul(.8).add(.35); return a.mul(vec3(.5, 6.5, 2)).mul(p.y.sub(U).max(0).mul(-.085).exp()).mul(puls).add(a.mul(vec3(7, 1.9, .5)).mul(p.y.sub(O).abs().mul(-.2).exp())); };
+    const mat = panzerMaterial(l.borg, { skala: 46, farbe: [.07, .08, .083], glut: [.6, 3.4, 1.2], glutStaerke: 1.2, metall: .6, rau: .62, relief: 2.2, schwelle: .6, extra }), hin = panzerMaterial(l.borg, { skala: 20, farbe: [.13, .12, .115], glut: [3, 1, .3], glutStaerke: 1.6, metall: .5, rau: .7, relief: 1.6, extra }), rohrM = new THREE.MeshStandardMaterial({ color: 0x23282b, metalness: .85, roughness: .34 });
+    const or = leucht(5, 1.55, .45), gr = leucht(.45, 4, 1.25), zyl = new THREE.CylinderGeometry(.5, .5, 1, 10); zyl.rotateX(Math.PI / 2);
+    const T = 240; for (let n = -2; n < L / T + 2; n++) {
+      const z0 = -n * T, m = z0 - T / 2, q = new Quader(), o = new Quader(), g = new Quader(), r = new Quader();
+      q.dazu(-X - 15, U / 2 + O / 2 - 10, m, 30, O - U + 20, T).dazu(X + 15, U / 2 + O / 2 - 10, m, 30, O - U + 20, T).dazu(0, U - 3, m, X * 2, 6, T); for (const s of [-1, 1]) q.dazu(s * (X + 170), O - 16, m, 290, 24, T);
+      for (let i = 0; i < 96; i++) { const s = z() < .5 ? -1 : 1, t = 3 + z() * z() * 46, h = 1.5 + z() * z() * 15, d = .6 + z() * z() * 4.6; q.dazu(s * (X - d / 2 + .3), U + h / 2 + z() * (O - U - h), z0 - z() * T, d, h, t); }
+      for (let i = 0; i < 44; i++) { const b = 2 + z() * 13, h = .5 + z() * z() * 3.6; q.dazu((z() * 2 - 1) * (X - 5), U + h / 2 - .1, z0 - z() * T, b, h, 3 + z() * z() * 40); }
+      for (let i = 0; i < 58; i++) { const s = z() < .5 ? -1 : 1, h = 1 + z() ** 4 * 62, b = 4 + z() * 20; q.dazu(s * (X + 4 + b / 2 + z() * z() * 210), O - 4 + h / 2, z0 - z() * T, b, h, 5 + z() * 34); }
+      for (let i = 0; i < 9; i++) { const s = z() < .5 ? -1 : 1, d = .7 + z() * 1.8; r.dazu(s * (X - 1.4 - d - z() * 2), U + 3 + z() * (O - U - 7), m, d, d, T * (.3 + z() * .7)); }
+      for (let i = 0; i < 3; i++) { const zz = z0 - 40 - i * 80; for (const s of [-1, 1]) { q.dazu(s * (X - 1.6), (U + O) / 2, zz, 4.2, O - U, 5.5); o.dazu(s * (X - 3.8), O - 6, zz, .25, 8, 1.1); g.dazu(s * (X - 3.8), U + 8, zz, .25, 9, .7); } q.dazu(0, U + .8, zz, X * 2, 2.6, 5.5); }
+      for (const s of [-1, 1]) { o.dazu(s * (X + .3), O + .3, m, .9, .7, T); for (let i = 0; i < 4; i++) g.dazu(s * (X - .3), U + 1.6, z0 - 30 - i * 60, .6, .6, 46); } g.dazu(-8, U + .15, m, .35, .3, T).dazu(8, U + .15, m, .35, .3, T);
+      S.add(q.netz(mat), o.netz(or), g.netz(gr), r.netz(rohrM, zyl));
+    }
+    // Hindernisse, vorne leuchtend gerahmt
+    const rahmen = (q: Quader, k: Kasten, zz: number) => { const b = k.x1 - k.x0, h = k.y1 - k.y0, x = (k.x0 + k.x1) / 2, y = (k.y0 + k.y1) / 2; q.dazu(x, k.y0 + .2, zz, b, .4, .4).dazu(x, k.y1 - .2, zz, b, .4, .4).dazu(k.x0 + .2, y, zz, .4, h, .4).dazu(k.x1 - .2, y, zz, .4, h, .4); };
+    const q = new Quader(), o = new Quader(); let zz = -760, letzte = -1;
+    while (zz > -L + 500) {
+      let art = z() * 4 | 0; if (art === letzte) art = (art + 1) % 4; letzte = art; const h: Hindernis = { z: zz, t: 9, k: [], sx: 0, sy: -2 };
+      const quer = (y: number, d = 3.6) => { h.k.push({ x0: -X, x1: X, y0: y - d, y1: y + d }); h.sy = y > -3 ? (y - d + G.FU) / 2 : (y + d + G.FO) / 2; }, hoch = (x: number, d = 4.4) => { h.k.push({ x0: x - d, x1: x + d, y0: U, y1: O }); h.sx = x > 0 ? (x - d - G.FX) / 2 : (x + d + G.FX) / 2; };
+      if (art === 0) quer([-11, -3.5, 5][z() * 3 | 0]); else if (art === 1) hoch((z() * 2 - 1) * 9); else if (art === 2) { quer(z() < .5 ? -9 : 4, 2.6); hoch((z() * 2 - 1) * 7, 2.6); }
+      else { const cx = (z() * 2 - 1) * 9, netze: THREE.Group[] = []; for (const s of [-1, 1]) { const g = new THREE.Group(), a = new Quader().dazu(s * 27, (U + O) / 2, 0, 54, O - U, 9), b = new Quader(); for (let i = 0; i < 9; i++) a.dazu(s * (4 + z() * 26), U + 4 + z() * 32, 4.8, 3 + z() * 7, 2 + z() * 6, 2); b.dazu(s * .3, (U + O) / 2, 4.7, .6, O - U, .5); g.add(a.netz(hin), b.netz(or)); g.position.z = zz; S.add(g); netze.push(g); } h.tor = { cx, netze, spalt: 30 }; h.sx = cx; h.k = [{ x0: -90, x1: cx - 30, y0: U, y1: O }, { x0: cx + 30, x1: 90, y0: U, y1: O }]; }
+      if (!h.tor) for (const k of h.k) { q.dazu((k.x0 + k.x1) / 2, (k.y0 + k.y1) / 2, zz, k.x1 - k.x0, k.y1 - k.y0, h.t); rahmen(o, k, zz + h.t / 2 + .15); }
+      this.hindernisse.push(h); zz -= 330 - 90 * Math.min(1, -zz / 6000) + z() * 70;
+    }
+    S.add(q.netz(hin), o.netz(or)); 
+    for (let s = 560; s < L - 500; s += 125 + z() * 95) { let p = -s; if (this.hindernisse.some(h => Math.abs(h.z - p) < 26)) p -= 45; const g = geschuetz(l), a = z(), x = a < .72 ? (z() < .5 ? -1 : 1) * (X - 7) : (z() * 2 - 1) * 11, y = a < .72 ? U + 9 + z() * 24 : U + 5.6; g.position.set(x, y, p); S.add(g); if (a < .72) S.add(new Quader().dazu(Math.sign(x) * (X - 4), y - 5.6, p, 12, 1.6, 7).netz(mat)); this.tuerme.push({ g, leben: 2, p: g.position, uhr: z() * 1.2, blitz: 0 }); }
+    // Der Kern am Fluchtpunkt
+    const k = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); k.fog = false; const d: any = uv().sub(.5).length().mul(2); k.colorNode = vec3(5, 1.6, .5).mul(smoothstep(.12, .05, d)).add(vec3(1.6, .5, .14).mul(smoothstep(1, 0, d).pow(2.4))).mul(this.kern).mul(float(1)); this.glut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), k); S.add(this.glut); this.zurueck();
+  }
+  zurueck() { for (const t of this.tuerme) { t.leben = 2; t.g.visible = true; t.blitz = 0; } }
+  schritt(p: THREE.Vector3, dt: number) {
+    const rest = G.LAENGE + p.z; this.glut.position.set(0, -2, p.z - Math.min(2600, rest + 260)); this.glut.scale.setScalar(620 + 700 * Math.max(0, 1 - rest / 5000) ** 2); this.lampe.position.set(p.x, p.y + 2, p.z - 22); this.blitz.intensity *= Math.exp(-7 * dt);
+    for (const h of this.hindernisse) if (h.tor) { const d = p.z - h.z, s = h.tor.spalt = 10.5 + 19 * Math.min(1, Math.max(0, (d - 130) / 520)); h.tor.netze[0].position.x = h.tor.cx - s; h.tor.netze[1].position.x = h.tor.cx + s; h.k[0].x1 = h.tor.cx - s; h.k[1].x0 = h.tor.cx + s; h.tor.netze.forEach(n => n.visible = d < 1900 && d > -60); }
+    for (const t of this.tuerme) { const d = p.z - t.p.z; t.g.visible = t.leben > 0 && d < 1700 && d > -30; t.blitz *= Math.exp(-9 * dt); t.g.scale.setScalar(1 + t.blitz * .25); }
+  }
+}
