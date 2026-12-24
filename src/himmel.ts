@@ -5,6 +5,7 @@ import { drohne, Festung } from './kerlchen';
 import { TREFFER } from './finale';
 import type { Drohne } from './graben';
 import { leucht, zufall } from './panzer';
+import { Truemmerfeld } from './freiflug';
 import { jaeger, kreuzer, type Lager } from './schiffe';
 
 let nebelbild: THREE.Texture | undefined;
@@ -25,7 +26,7 @@ export function sterne(n = 3200) {
 }
 
 export class Weltraum {
-  szene = new THREE.Scene(); station = new THREE.Group(); festung!: Festung; fluegel: THREE.Group[] = []; ziele: Drohne[] = []; kreuzer: THREE.Group[] = []; strahl!: THREE.InstancedMesh; kern = uniform(1);
+  szene = new THREE.Scene(); station = new THREE.Group(); festung!: Festung; fluegel: THREE.Group[] = []; ziele: Drohne[] = []; kreuzer: THREE.Group[] = []; strahl!: THREE.InstancedMesh; wrack!: Truemmerfeld; kern = uniform(1);
   static ORT = -13200;
   constructor(l: Lager) {
     this.szene.backgroundNode = nebelHimmel(); this.szene.add(sterne()); const sonne = new THREE.DirectionalLight(0xffc9a0, 3.4); sonne.position.set(-.7, .6, .75); const gegen = new THREE.DirectionalLight(0x3a78ff, .9); gegen.position.set(.9, -.4, .3); this.szene.add(sonne, gegen, new THREE.HemisphereLight(0x55606a, 0x1a0c06, .5));
@@ -34,6 +35,7 @@ export class Weltraum {
     this.station.position.set(0, 900, Weltraum.ORT); this.station.rotation.set(.07, .2, .02); this.szene.add(this.station);
     for (let i = 0; i < 9; i++) { const g = drohne(l); g.visible = false; this.szene.add(g); this.ziele.push({ g, leben: 0, p: g.position, uhr: 0, blitz: 0, abstand: 0, ox: (i - 1) * 24, oy: i === 1 ? 12 : 2, t: i * 2 }); }
     for (const [x, y, zz, s] of [[-250, 34, -520, 3], [330, -86, -760, 9]]) { const k = kreuzer(l, s); k.position.set(x, y, zz); k.rotation.y = -x * .00022; this.kreuzer.push(k); this.szene.add(k); }
+    this.wrack = new Truemmerfeld(l, this.kreuzer.map(k => k.position.clone().add(new THREE.Vector3(0, 0, -300)))); this.szene.add(this.wrack.g);
     { const s = new THREE.PointLight(0xffc090, 1.5e5, 1600, 1.7); s.position.set(-90, 190, -330); this.szene.add(s); }
     this.strahl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), leucht(1.6, 5, 9, false), 4); this.strahl.frustumCulled = false; for (let i = 0; i < 4; i++) this.strahl.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); this.szene.add(this.strahl);
     for (const [x, y, zz] of [[-17, -1, -46], [19, 5, -62], [30, -7, -95]]) { const f = jaeger(l); f.userData.o = new THREE.Vector3(x, y, zz); this.fluegel.push(f); this.szene.add(f); }
