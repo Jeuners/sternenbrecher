@@ -10,7 +10,7 @@ const winkel = (w: number) => Math.atan2(Math.sin(w), Math.cos(w));
 
 export class Freiflug {
   static WEITE = 900; an = false; gier = 0; nick = 0; vGier = 0; vNick = 0; tempo = 45; v = new THREE.Vector3(); vor = new THREE.Vector3(0, 0, -1); q = new THREE.Quaternion(); mitte = new THREE.Vector3(); draussen = false;
-  beginne(p: THREE.Vector3) { this.an = true; this.gier = this.nick = this.vGier = this.vNick = 0; this.tempo = 45; this.v.set(0, 0, -45); this.mitte.copy(p); this.mitte.z -= 420; this.lage(); }
+  beginne(p: THREE.Vector3, tiefe = 420) { this.an = true; this.gier = this.nick = this.vGier = this.vNick = 0; this.tempo = 45; this.v.set(0, 0, -45); this.mitte.copy(p); this.mitte.z -= tiefe; this.lage(); }
   zurueck() { this.an = false; this.gier = this.nick = this.vGier = this.vNick = 0; this.draussen = false; this.lage(); }
   private lage() { this.q.setFromEuler(E.set(this.nick, this.gier, 0)); this.vor.set(0, 0, -1).applyQuaternion(this.q); }
   /** Lenkt mit dem Zielpunkt: weit außen dreht schnell, die Mitte fliegt geradeaus. */
