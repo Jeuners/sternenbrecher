@@ -12,7 +12,7 @@ let nebelbild: THREE.Texture | undefined;
 export const nebel = (d: any) => {
   if (!nebelbild) { nebelbild = new THREE.TextureLoader(THREE.DefaultLoadingManager).load('bilder/nebel.webp'); nebelbild.colorSpace = THREE.SRGBColorSpace; nebelbild.wrapS = THREE.RepeatWrapping; nebelbild.anisotropy = 8; }
   const lage = (e: any, n: number, v: number, hoch: number): any => { const el: any = e.y.clamp(-.999, .999).asin().sub(hoch), y: any = el.div(.98).add(.5), x: any = (atan as any)(e.x, e.z.negate()).div(Math.PI * 2).mul(n).add(v); return (texture(nebelbild!, vec2(x, y.clamp(0, 1))) as any).level(0).rgb.mul(smoothstep(0, .12, y)).mul(smoothstep(1, .88, y)); };
-  const a: any = mx_fractal_noise_float(d.mul(2.1).add(3), 4), b: any = mx_fractal_noise_float(d.mul(3.7).add(11), 3), foto: any = lage(d, 3, .5, .12).add(lage(d.zxy, 3, .2, -.1).mul(.55));
+  const a: any = mx_fractal_noise_float(d.mul(2.1).add(3), 2), b: any = mx_fractal_noise_float(d.mul(3.7).add(11), 2), foto: any = lage(d, 3, .5, .12).add(lage(d.zxy, 3, .2, -.1).mul(.55));
   return vec3(.05, .017, .008).mul(smoothstep(0, .8, a)).mul(.7).add(vec3(.006, .02, .045).mul(smoothstep(-.1, .8, b)).mul(.9)).add(vec3(.0015, .002, .004)).add(foto.mul(.42)); };
 export const nebelHimmel = () => nebel(positionWorldDirection);
 
