@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { convertToTexture, exp, float, mix, screenSize, vec2, Fn, Loop, pass, smoothstep, uniform, uv, vec3, vec4, interleavedGradientNoise, screenCoordinate, time, hash } from 'three/tsl';
+import { convertToTexture, exp, float, mix, screenSize, vec2, Fn, Loop, pass, smoothstep, uniform, uv, vec3, vec4, interleavedGradientNoise, rtt, screenCoordinate, time, hash } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { Cockpit } from './cockpit';
 import { Geschosse, Partikel, Truemmer, Wackeln, type Schuss } from './effekte';
@@ -16,14 +16,14 @@ const $ = (i: string) => document.getElementById(i)!, frage = new URLSearchParam
 async function start() {
   const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: frage.has('webgl') }); await r.init();
   const grundPx = Math.min(devicePixelRatio, +(frage.get('px') ?? 1.5)); let stufe = 1; r.setPixelRatio(grundPx); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0, 0); document.body.prepend(r.domElement);
-  const l = lager(), loch = new Loch(), erde = new Erde(l), hangar = new Hangar(l), raum = new Weltraum(l), graben = new Graben(l), cockpit = new Cockpit(l), ton = new Ton(), kam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .3, 24000);
+  const l = lager(), loch = new Loch(), erde = new Erde(l), hangar = new Hangar(l), raum = new Weltraum(l), graben = new Graben(l), ton = new Ton(), kam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .3, 24000);
   // Partikel und Geschosse wandern mit der gerade gezeigten Szene mit
   const teil = new Partikel(), schuss = new Geschosse(), truemmer = new Truemmer(l.mDunkel), wackel = new Wackeln(), mit = [teil.netz, schuss.netz, schuss.kugel, truemmer.netz];
   const rl = begrenzer(l); rl.visible = false; graben.szene.add(rl); const freund = jaeger(l); freund.visible = false; graben.szene.add(freund);
 
   const bombe = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 3), l.blau); bombe.visible = false; graben.szene.add(bombe); const licht = new THREE.PointLight(0x60b0ff, 0, 90, 1.4); graben.szene.add(licht);
   // Bild: Szene, Tempo-Unschärfe vom Rand her, Cockpit darüber, Glühen, Abdunklung
-  const haupt: any = pass(hangar.szene, kam, { samples: 4 } as any), tiefe: any = haupt.getTextureNode('depth'), finale = new Finale(l, tiefe), nebelbild: any = pass(finale.volumen.szene, kam, { samples: 0, depthBuffer: false } as any), vorn: any = pass(cockpit.szene, cockpit.kam, { samples: 4 } as any), uUnscharf = uniform(0), uTreffer = uniform(0), uSicht = uniform(0), uMitte = uniform(new THREE.Vector2(.5, .5)), uGlut = uniform(0);
+  const haupt: any = pass(hangar.szene, kam, { samples: 4 } as any), klein: any = rtt((Fn(() => { const s: any = vec3(0).toVar(), h: any = haupt.getTextureNode(); for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) s.addAssign(h.sample(uv().add(vec2((x - 2) * .022, (y - 2) * .03))).rgb.min(5)); return vec4(s.div(25), 1); }) as any)(), 40, 24), cockpit = new Cockpit(klein), tiefe: any = haupt.getTextureNode('depth'), finale = new Finale(l, tiefe), nebelbild: any = pass(finale.volumen.szene, kam, { samples: 0, depthBuffer: false } as any), vorn: any = pass(cockpit.szene, cockpit.kam, { samples: 4 } as any), uUnscharf = uniform(0), uTreffer = uniform(0), uSicht = uniform(0), uMitte = uniform(new THREE.Vector2(.5, .5)), uGlut = uniform(0);
   const bild: any = haupt.getTextureNode(), ck: any = vorn.getTextureNode();
   raum.station.add(finale.g); nebelbild.setResolutionScale(.5); const vol: any = nebelbild.getTextureNode(), uWelle = uniform(new THREE.Vector4(.5, .5, 0, 0)), uWelle2 = uniform(new THREE.Vector4(.5, .5, 0, 0)), uStrahl = uniform(0), uFarb = uniform(0), uSeite = uniform(1.78);
   const verwischt: any = Fn(([u]: any) => { const weg: any = (uMitte as any).sub(u), d: any = weg.length(), st: any = uUnscharf.mul(smoothstep(.12, .75, d)), summe: any = vec3(0).toVar(), j: any = interleavedGradientNoise(screenCoordinate); Loop(16, ({ i }: any) => { summe.addAssign(bild.sample(u.add(weg.mul(st).mul(float(i).add(j).div(16)))).rgb); }); return summe.div(16); });
