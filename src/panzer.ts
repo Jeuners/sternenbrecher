@@ -70,7 +70,7 @@ export const leucht = (r: number, g: number, b: number, nebel = true) => { const
 
 /** Sammelt Quader und macht daraus ein InstancedMesh. */
 export class Quader {
-  static geo = new THREE.BoxGeometry(1, 1, 1);
+  static geo = new THREE.BoxGeometry(1, 1, 1); static lang = new THREE.BoxGeometry(1, 1, 1, 1, 1, 10);
   l: number[] = [];
   dazu(x: number, y: number, z: number, b: number, h: number, t: number) { this.l.push(x, y, z, b, h, t); return this; }
   netz(m: THREE.Material, geo: THREE.BufferGeometry = Quader.geo) {

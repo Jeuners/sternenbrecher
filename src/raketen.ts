@@ -14,7 +14,7 @@ export class Raketen {
     if (this.ladung < 1 || !ziele.length) return 0; this.ladung = 0; const n = Math.min(6, ziele.length);
     for (let i = 0; i < n; i++) Object.assign(this.l[i], ziele[i], { an: true, alter: 0, warte: i * .075 }); return n;
   }
-  schritt(dt: number, kam: THREE.Camera, vor: number, teil: Partikel, start: (seite: number) => void, treffer: (ziel: any, p: THREE.Vector3) => void) {
+  schritt(dt: number, kam: THREE.Object3D, vor: number, teil: Partikel, start: (seite: number) => void, treffer: (ziel: any, p: THREE.Vector3) => void) {
     this.ladung = Math.min(1, this.ladung + dt / LADEN);
     this.l.forEach((r, i) => {
       if (!r.an) return; if (r.warte > 0) { if ((r.warte -= dt) > 0) return; const s = i % 2 ? 1 : -1; r.g.position.set(s * 3, -2.4, -6).applyQuaternion(kam.quaternion).add(kam.position); r.v.set(s * (50 + i * 14), 26 + (i % 3) * 16, -120).applyQuaternion(kam.quaternion); r.g.visible = true; start(s); }

@@ -1,5 +1,6 @@
 // Große Explosionen: Volumenfeuer mit Rauch (Strahl für Strahl gerechnet), Splitter, Schweife, Druckwelle.
 import * as THREE from 'three/webgpu';
+import { biegTSL } from './bogen';
 import { attribute, Break, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dot, exp, float, Fn, hash, If, instanceIndex, interleavedGradientNoise, Loop, max, mix, modelWorldMatrix, modelWorldMatrixInverse, normalize, normalGeometry, perspectiveDepthToViewZ, positionGeometry, screenCoordinate, screenUV, smoothstep, texture3D, transformNormalToView, uniform, uniformArray, uv, varying, vec3, vec4 } from 'three/tsl';
 import { zufall } from './panzer';
 
@@ -103,7 +104,7 @@ export class Kleinfeuer {
   netz: THREE.Mesh; zeit = uniform(0); private o: THREE.InstancedBufferAttribute; private a: THREE.InstancedBufferAttribute; private k = 0;
   constructor(readonly n = 40) {
     const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(2, 2); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); g.instanceCount = n; this.o = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(-1e4), 4); this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); for (const q of [this.o, this.a]) q.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ort', this.o); g.setAttribute('art', this.a);
-    const o: any = attribute('ort', 'vec4'), k: any = attribute('art', 'vec4'), alter: any = this.zeit.sub(o.w), f: any = alter.div(k.y).clamp(0, 1), lebt: any = alter.greaterThanEqual(0).and(alter.lessThan(k.y)).select(1, 0), gr: any = k.x.mul(float(.25).add(float(1).sub(exp(f.mul(-5))).mul(.8)).add(f.mul(.2))).mul(lebt), c: any = (cameraViewMatrix as any).mul(vec4(o.xyz.add(vec3(0, 0, k.w.mul(wegF(alter, 1.6, .3)))), 1));
+    const o: any = attribute('ort', 'vec4'), k: any = attribute('art', 'vec4'), alter: any = this.zeit.sub(o.w), f: any = alter.div(k.y).clamp(0, 1), lebt: any = alter.greaterThanEqual(0).and(alter.lessThan(k.y)).select(1, 0), gr: any = k.x.mul(float(.25).add(float(1).sub(exp(f.mul(-5))).mul(.8)).add(f.mul(.2))).mul(lebt), c0: any = o.xyz.add(vec3(0, 0, k.w.mul(wegF(alter, 1.6, .3)))), c: any = (cameraViewMatrix as any).mul(vec4(c0.add(biegTSL(c0.z)), 1));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.vertexNode = (cameraProjectionMatrix as any).mul(vec4(c.xy.add((positionGeometry as any).xy.mul(gr)), c.z, 1));
     const vf: any = varying(f), vs: any = varying(k.z), nt = rauschen(); m.fragmentNode = Fn(() => {
       const p: any = uv().sub(.5).mul(2), r2: any = dot(p, p), s: any = vec3(0).toVar(), frei: any = float(1).toVar(), hitz: any = float(1.3).mul(exp(vf.mul(-2.1))), er: any = vf.pow(1.8).mul(1.5), tief: any = float(1).sub(r2).max(0).sqrt(), sch: any = tief.mul(2 / 7), j: any = interleavedGradientNoise(screenCoordinate);

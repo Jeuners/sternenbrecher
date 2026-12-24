@@ -1,5 +1,6 @@
 // Partikel (rechnet die Grafikkarte aus Startwerten), Geschosse, Trümmer und Kamerawackeln.
 import * as THREE from 'three/webgpu';
+import { biegTSL } from './bogen';
 import { attribute, cameraProjectionMatrix, cameraViewMatrix, exp, float, mix, positionGeometry, smoothstep, uniform, uv, varying, vec3, vec4 } from 'three/tsl';
 
 const MAX = 24000;
@@ -11,7 +12,7 @@ export class Partikel {
     this.a = ['ort', 'schub', 'art'].map(n => { const b = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; }); this.a[0].array.fill(-1e4);
     const ort: any = attribute('ort', 'vec4'), schub: any = attribute('schub', 'vec4'), art: any = attribute('art', 'vec4');  // ort+Geburt, Geschwindigkeit+Leben, Farbe+Größe
     const alter: any = this.zeit.sub(ort.w), f: any = alter.div(schub.w).clamp(0, 1), lebt = alter.greaterThanEqual(0).and(alter.lessThan(schub.w));
-    const bremse: any = float(1).sub(exp(alter.mul(-2.2))).div(2.2), p: any = ort.xyz.add(schub.xyz.mul(bremse));
+    const bremse: any = float(1).sub(exp(alter.mul(-2.2))).div(2.2), p0: any = ort.xyz.add(schub.xyz.mul(bremse)), p: any = p0.add(biegTSL(p0.z));
     const mitte: any = (cameraViewMatrix as any).mul(vec4(p, 1)), gr: any = art.w.mul(mix(float(.55), float(1.5), f.sqrt())).mul(lebt.select(1, 0));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); m.fog = false;
     m.vertexNode = (cameraProjectionMatrix as any).mul(vec4(mitte.xy.add(positionGeometry.xy.mul(gr)), mitte.z, 1));
