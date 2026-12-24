@@ -4,14 +4,17 @@ import { float, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { leucht, panzerMaterial, Quader, zufall } from './panzer';
 import { geschuetz, type Lager } from './schiffe';
 import { nebelHimmel, sterne } from './himmel';
+import { drohne } from './kerlchen';
 
 export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 9400, FX: 20, FU: -18.5, FO: 12 };
 export interface Kasten { x0: number; x1: number; y0: number; y1: number }
 export interface Hindernis { z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
+export interface Drohne extends Turm { abstand: number; ox: number; oy: number; t: number }
 export interface Turm { g: THREE.Group; leben: number; p: THREE.Vector3; uhr: number; blitz: number }
 
+const klemm = (v: number, g: number) => Math.max(-g, Math.min(g, v));
 export class Graben {
-  szene = new THREE.Scene(); hindernisse: Hindernis[] = []; tuerme: Turm[] = []; kern = uniform(1); private glut: THREE.Mesh; lampe = new THREE.PointLight(0x9fd0ff, 500, 130, 1.6); blitz = new THREE.PointLight(0xff8030, 0, 220, 1.5);
+  szene = new THREE.Scene(); hindernisse: Hindernis[] = []; tuerme: Turm[] = []; drohnen: Drohne[] = []; kern = uniform(1); private glut: THREE.Mesh; lampe = new THREE.PointLight(0x9fd0ff, 190, 130, 1.5); blitz = new THREE.PointLight(0xff8030, 0, 220, 1.5);
   constructor(l: Lager) {
     const S = this.szene, z = zufall(2027), { X, UNTEN: U, OBEN: O, LAENGE: L } = G; S.backgroundNode = nebelHimmel(); S.add(sterne()); S.fog = new THREE.FogExp2(0x04120b, .00125);
     const sonne = new THREE.DirectionalLight(0xffb27a, 2.6); sonne.position.set(.55, 1, .25); S.add(sonne, new THREE.HemisphereLight(0x4a5a66, 0x0c3a20, .9), this.lampe, this.blitz);
@@ -43,11 +46,17 @@ export class Graben {
     }
     S.add(q.netz(hin), o.netz(or)); 
     for (let s = 560; s < L - 500; s += 125 + z() * 95) { let p = -s; if (this.hindernisse.some(h => Math.abs(h.z - p) < 26)) p -= 45; const g = geschuetz(l), a = z(), x = a < .72 ? (z() < .5 ? -1 : 1) * (X - 7) : (z() * 2 - 1) * 11, y = a < .72 ? U + 9 + z() * 24 : U + 5.6; g.position.set(x, y, p); S.add(g); if (a < .72) S.add(new Quader().dazu(Math.sign(x) * (X - 4), y - 5.6, p, 12, 1.6, 7).netz(mat)); this.tuerme.push({ g, leben: 2, p: g.position, uhr: z() * 1.2, blitz: 0 }); }
+    for (let i = 0; i < 14; i++) { const g = drohne(l); g.visible = false; S.add(g); this.drohnen.push({ g, leben: 0, p: g.position, uhr: 0, blitz: 0, abstand: 0, ox: 0, oy: 0, t: 0 }); }
     // Der Kern am Fluchtpunkt
     const k = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); k.fog = false; const d: any = uv().sub(.5).length().mul(2); k.colorNode = vec3(5, 1.6, .5).mul(smoothstep(.12, .05, d)).add(vec3(1.6, .5, .14).mul(smoothstep(1, 0, d).pow(2.4))).mul(this.kern).mul(float(1)); this.glut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), k); S.add(this.glut); this.zurueck();
   }
-  zurueck() { for (const t of this.tuerme) { t.leben = 2; t.g.visible = true; t.blitz = 0; } }
+  zurueck() { for (const t of this.tuerme) { t.leben = 2; t.g.visible = true; t.blitz = 0; } for (const d of this.drohnen) { d.leben = 0; d.g.visible = false; } }
+  /** Eine Formation kleiner Kerlchen weit voraus. */
+  welle(n: number) { const frei = this.drohnen.filter(d => d.leben <= 0).slice(0, n); frei.forEach((d, i) => { d.leben = 1; d.abstand = 560 + Math.abs(i - (n - 1) / 2) * 38; d.ox = (i - (n - 1) / 2) * 7.5; d.oy = Math.abs(i - (n - 1) / 2) * 2.5; d.t = i * .7; d.uhr = 1 + Math.random() * 2; d.blitz = 0; }); }
+  /** Sicherer Weg an einer Stelle: dort fliegen die Kerlchen, der Spieler kann ihnen folgen. */
+  weg(z: number) { let b = this.hindernisse[0]; for (const h of this.hindernisse) if (Math.abs(h.z - z) < Math.abs(b.z - z)) b = h; return b; }
   schritt(p: THREE.Vector3, dt: number) {
+    for (const d of this.drohnen) { d.g.visible = d.leben > 0; if (d.leben <= 0) continue; d.t += dt; d.abstand -= dt * (d.abstand > 170 ? 210 : 26); if (d.abstand < -14) { d.leben = 0; continue; } const w = this.weg(p.z - d.abstand), a = 1 - Math.exp(-4 * dt), x = klemm(w.sx * .8 + d.ox + Math.sin(d.t * 1.9) * 4, 18), y = klemm(w.sy + 3 + d.oy + Math.cos(d.t * 2.6) * 2.5, 14) - 1; if (d.t < 1 && d.p.z > p.z - 100) d.p.set(x, y, 0); const vx = (x - d.p.x) * a; d.p.x += vx; d.p.y += (y - d.p.y) * a; d.p.z = p.z - d.abstand; d.blitz *= Math.exp(-9 * dt); d.g.rotation.set(.1, Math.sin(d.t * 1.3) * .3, -vx * 1.2 + Math.sin(d.t * 5) * .1); d.g.scale.setScalar(.95 * (1 + d.blitz * .3)); }
     const rest = G.LAENGE + p.z; this.glut.position.set(0, -2, p.z - Math.min(2600, rest + 260)); this.glut.scale.setScalar(620 + 700 * Math.max(0, 1 - rest / 5000) ** 2); this.lampe.position.set(p.x, p.y + 2, p.z - 22); this.blitz.intensity *= Math.exp(-7 * dt);
     for (const h of this.hindernisse) if (h.tor) { const d = p.z - h.z, s = h.tor.spalt = 10.5 + 19 * Math.min(1, Math.max(0, (d - 130) / 520)); h.tor.netze[0].position.x = h.tor.cx - s; h.tor.netze[1].position.x = h.tor.cx + s; h.k[0].x1 = h.tor.cx - s; h.k[1].x0 = h.tor.cx + s; h.tor.netze.forEach(n => n.visible = d < 1900 && d > -60); }
     for (const t of this.tuerme) { const d = p.z - t.p.z; t.g.visible = t.leben > 0 && d < 1700 && d > -30; t.blitz *= Math.exp(-9 * dt); t.g.scale.setScalar(1 + t.blitz * .25); }

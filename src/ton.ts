@@ -24,6 +24,8 @@ export class Ton {
   feind(pan = 0) { this.stoss('square', 420, 120, .22, .05, pan); }
   rot(pan = 0) { this.stoss('sawtooth', 700, 70, .3, .13, pan); }
   knall(g = 1, pan = 0) { this.stoss('rausch', 2600, 45, 1.3 * g, .5 * Math.min(1.4, g), pan, 'lowpass', .8); this.stoss('sine', 120, 26, .8 * g, .55 * Math.min(1.3, g), pan); }
+  tick() { this.stoss('square', 2300, 1700, .045, .07, 0, 'lowpass', 0); }
+  rolle(pan: number) { this.stoss('rausch', 350, 3800, .5, .4, pan, 'bandpass', .3); }
   treffer() { this.stoss('rausch', 1800, 90, .4, .5); this.stoss('triangle', 190, 40, .35, .5); }
   zisch(pan: number, laut = .3) { this.stoss('rausch', 500, 2600, .16, laut * .6, pan, 'bandpass', .2); this.stoss('rausch', 2600, 260, .36, laut, pan, 'bandpass', .3); }
   funk() { this.stoss('square', 1500, 1500, .05, .025, 0, 'lowpass', 0); this.stoss('rausch', 2200, 1800, .14, .035, 0, 'bandpass', 0); }
