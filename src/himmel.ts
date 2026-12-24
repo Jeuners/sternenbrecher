@@ -6,7 +6,8 @@ import type { Drohne } from './graben';
 import { zufall } from './panzer';
 import { jaeger, type Lager } from './schiffe';
 
-export const nebelHimmel = () => { const d: any = positionWorldDirection, a: any = mx_fractal_noise_float(d.mul(2.1).add(3), 4), b: any = mx_fractal_noise_float(d.mul(3.7).add(11), 3); return vec3(.05, .017, .008).mul(smoothstep(0, .8, a)).mul(2.2).add(vec3(.006, .02, .045).mul(smoothstep(-.1, .8, b)).mul(2)).add(vec3(.0015, .002, .004)); };
+export const nebel = (d: any) => { const a: any = mx_fractal_noise_float(d.mul(2.1).add(3), 4), b: any = mx_fractal_noise_float(d.mul(3.7).add(11), 3); return vec3(.05, .017, .008).mul(smoothstep(0, .8, a)).mul(2.2).add(vec3(.006, .02, .045).mul(smoothstep(-.1, .8, b)).mul(2)).add(vec3(.0015, .002, .004)); };
+export const nebelHimmel = () => nebel(positionWorldDirection);
 
 export function sterne(n = 3200) {
   const z = zufall(5), g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.instanceCount = n; const o = new Float32Array(n * 4);

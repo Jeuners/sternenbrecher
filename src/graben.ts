@@ -5,8 +5,9 @@ import { leucht, panzerMaterial, Quader, zufall } from './panzer';
 import { geschuetz, type Lager } from './schiffe';
 import { nebelHimmel, sterne } from './himmel';
 import { drohne } from './kerlchen';
+import { feuerball } from './finale';
 
-export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 11800, FX: 20, FU: -18.5, FO: 12 };
+export const G = { X: 26, UNTEN: -24, OBEN: 17, LAENGE: 11800, ENDE: 14400, PX: 6, PY: -8, FX: 20, FU: -18.5, FO: 12 };
 export interface Kasten { x0: number; x1: number; y0: number; y1: number }
 export interface Hindernis { gesagt?: boolean; art: number; ansage?: 'drueber' | 'drunter' | 'saeulen' | 'tor'; z: number; t: number; k: Kasten[]; sx: number; sy: number; tor?: { cx: number; netze: THREE.Group[]; spalt: number } }
 export interface Drohne extends Turm { abstand: number; ox: number; oy: number; t: number }
@@ -14,7 +15,7 @@ export interface Turm { g: THREE.Group; leben: number; p: THREE.Vector3; uhr: nu
 
 const klemm = (v: number, g: number) => Math.max(-g, Math.min(g, v));
 export class Graben {
-  szene = new THREE.Scene(); hindernisse: Hindernis[] = []; tuerme: Turm[] = []; drohnen: Drohne[] = []; kern = uniform(1); private glut: THREE.Mesh; lampe = new THREE.PointLight(0x9fd0ff, 190, 130, 1.5); blitz = new THREE.PointLight(0xff8030, 0, 220, 1.5);
+  szene = new THREE.Scene(); hindernisse: Hindernis[] = []; tuerme: Turm[] = []; drohnen: Drohne[] = []; kernball = feuerball(); kern = uniform(1); private glut: THREE.Mesh; lampe = new THREE.PointLight(0x9fd0ff, 190, 130, 1.5); blitz = new THREE.PointLight(0xff8030, 0, 220, 1.5);
   constructor(l: Lager) {
     const S = this.szene, z = zufall(2027), { X, UNTEN: U, OBEN: O, LAENGE: L } = G; S.backgroundNode = nebelHimmel(); S.add(sterne()); S.fog = new THREE.FogExp2(0x04120b, .00125);
     const sonne = new THREE.DirectionalLight(0xffb27a, 2.6); sonne.position.set(.55, 1, .25); S.add(sonne, new THREE.HemisphereLight(0x4a5a66, 0x0c3a20, .9), this.lampe, this.blitz);
@@ -22,7 +23,7 @@ export class Graben {
     const extra = (p: any, a: any) => { const puls: any = p.z.mul(Math.PI / 50).cos().mul(.5).add(.5).pow(2).mul(.8).add(.35); return a.mul(vec3(.5, 6.5, 2)).mul(p.y.sub(U).max(0).mul(-.085).exp()).mul(puls).add(a.mul(vec3(7, 1.9, .5)).mul(p.y.sub(O).abs().mul(-.2).exp())); };
     const mat = panzerMaterial(l.borg, { skala: 46, farbe: [.07, .08, .083], glut: [.6, 3.4, 1.2], glutStaerke: 1.2, metall: .6, rau: .62, relief: 2.2, schwelle: .6, extra }), hin = panzerMaterial(l.borg, { skala: 20, farbe: [.13, .12, .115], glut: [3, 1, .3], glutStaerke: 1.6, metall: .5, rau: .7, relief: 1.6, extra }), rohrM = new THREE.MeshStandardMaterial({ color: 0x23282b, metalness: .85, roughness: .34 });
     const or = leucht(5, 1.55, .45), gr = leucht(.45, 4, 1.25), zyl = new THREE.CylinderGeometry(.5, .5, 1, 10); zyl.rotateX(Math.PI / 2);
-    const T = 240; for (let n = -2; n < L / T + 2; n++) {
+    const T = 240; for (let n = -2; n < G.ENDE / T; n++) {
       const z0 = -n * T, m = z0 - T / 2, q = new Quader(), o = new Quader(), g = new Quader(), r = new Quader();
       q.dazu(-X - 15, U / 2 + O / 2 - 10, m, 30, O - U + 20, T).dazu(X + 15, U / 2 + O / 2 - 10, m, 30, O - U + 20, T).dazu(0, U - 3, m, X * 2, 6, T); for (const s of [-1, 1]) q.dazu(s * (X + 170), O - 16, m, 290, 24, T);
       for (let i = 0; i < 96; i++) { const s = z() < .5 ? -1 : 1, t = 3 + z() * z() * 46, h = 1.5 + z() * z() * 15, d = .6 + z() * z() * 4.6; q.dazu(s * (X - d / 2 + .3), U + h / 2 + z() * (O - U - h), z0 - z() * T, d, h, t); }
@@ -48,6 +49,12 @@ export class Graben {
     S.add(q.netz(hin), o.netz(or)); 
     for (let s = 1650; s < L - 500; s += (s < 4000 ? 230 : 130) + z() * 95) { let p = -s; if (this.hindernisse.some(h => Math.abs(h.z - p) < 26)) p -= 45; const g = geschuetz(l), a = z(), x = a < .72 ? (z() < .5 ? -1 : 1) * (X - 7) : (z() * 2 - 1) * 11, y = a < .72 ? U + 9 + z() * 24 : U + 5.6; g.position.set(x, y, p); S.add(g); if (a < .72) S.add(new Quader().dazu(Math.sign(x) * (X - 4), y - 5.6, p, 12, 1.6, 7).netz(mat)); this.tuerme.push({ g, leben: 2, p: g.position, uhr: z() * 1.2, blitz: 0 }); }
     for (let i = 0; i < 14; i++) { const g = drohne(l); g.visible = false; S.add(g); this.drohnen.push({ g, leben: 0, p: g.position, uhr: 0, blitz: 0, abstand: 0, ox: 0, oy: 0, t: 0 }); }
+    // Stirnwand mit Schacht: dahinter liegt der Kern
+    { const E = -G.ENDE, { PX: x, PY: y } = G, w = new Quader(), r = new Quader(), k = new Quader(), h = 7; w.dazu((-X + x - h) / 2, (U + O) / 2, E - 10, x - h + X, O - U, 20).dazu((X + x + h) / 2, (U + O) / 2, E - 10, X - x - h, O - U, 20).dazu(x, (y + h + O) / 2, E - 10, 2 * h, O - y - h, 20).dazu(x, (U + y - h) / 2, E - 10, 2 * h, y - h - U, 20).dazu(0, O + 60, E - 40, 700, 120, 60);
+      for (let i = 0; i < 90; i++) { const b = 2 + z() * 8, hh = 2 + z() * 8, px = (z() * 2 - 1) * X, py = U + z() * (O - U); if (Math.abs(px - x) < h + b / 2 + 1 && Math.abs(py - y) < h + hh / 2 + 1) continue; w.dazu(px, py, E + 1, b, hh, 1 + z() * 4); }
+      for (const s of [-1, 1]) { r.dazu(x + s * h, y, E + .6, .7, 2 * h, .8).dazu(x, y + s * h, E + .6, 2 * h, .7, .8).dazu(x + s * (h + 3), y, E + 3, .4, 2 * h + 6, .4).dazu(x, y + s * (h + 3), E + 3, 2 * h + 6, .4, .4); w.dazu(x + s * (h + 4), y, E - 720, 8, 3 * h, 1400).dazu(x, y + s * (h + 4), E - 720, 3 * h, 8, 1400); }
+      for (let i = 0; i < 58; i++) { const zz = E - 30 - i * 24, q2 = i % 2 ? r : k; for (const s of [-1, 1]) q2.dazu(x + s * (h - .3), y, zz, .5, 2 * h, .8).dazu(x, y + s * (h - .3), zz, 2 * h, .5, .8); }
+      S.add(w.netz(hin), r.netz(or), k.netz(gr)); this.kernball.g.position.set(x, y, E - 1440); this.kernball.g.visible = true; this.kernball.f.value = .05; S.add(this.kernball.g); }
     // Der Kern am Fluchtpunkt
     const k = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); k.fog = false; const d: any = uv().sub(.5).length().mul(2); k.colorNode = vec3(5, 1.6, .5).mul(smoothstep(.12, .05, d)).add(vec3(1.6, .5, .14).mul(smoothstep(1, 0, d).pow(2.4))).mul(this.kern).mul(float(1)); this.glut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), k); S.add(this.glut); this.zurueck();
   }
@@ -58,7 +65,7 @@ export class Graben {
   weg(z: number) { let b = this.hindernisse[0]; for (const h of this.hindernisse) if (Math.abs(h.z - z) < Math.abs(b.z - z)) b = h; return b; }
   schritt(p: THREE.Vector3, dt: number) {
     for (const d of this.drohnen) { d.g.visible = d.leben > 0; if (d.leben <= 0) continue; d.t += dt; d.abstand -= dt * (d.abstand > 170 ? 210 : 26); if (d.abstand < -14) { d.leben = 0; continue; } const w = this.weg(p.z - d.abstand), a = 1 - Math.exp(-4 * dt), x = klemm(w.sx * .8 + d.ox + Math.sin(d.t * 1.9) * 4, 18), y = klemm(w.sy + 3 + d.oy + Math.cos(d.t * 2.6) * 2.5, 14) - 1; if (d.t < 1 && d.p.z > p.z - 100) d.p.set(x, y, 0); const vx = (x - d.p.x) * a; d.p.x += vx; d.p.y += (y - d.p.y) * a; d.p.z = p.z - d.abstand; d.blitz *= Math.exp(-9 * dt); d.g.rotation.set(.1, Math.sin(d.t * 1.3) * .3, -vx * 1.2 + Math.sin(d.t * 5) * .1); d.g.scale.setScalar(.95 * (1 + d.blitz * .3)); }
-    const rest = G.LAENGE + p.z; this.glut.position.set(0, -2, p.z - Math.min(2600, rest + 260)); this.glut.scale.setScalar(620 + 700 * Math.max(0, 1 - rest / 5000) ** 2); this.lampe.position.set(p.x, p.y + 2, p.z - 22); this.blitz.intensity *= Math.exp(-7 * dt);
+    const d0 = p.z + G.ENDE, dg = Math.max(8, Math.min(2600, d0 + 6)), nah = 1 - Math.min(1, dg / 2600); this.glut.position.set(G.PX * nah, -2 + (G.PY + 2) * nah, p.z - dg); this.glut.scale.setScalar(26 + dg * .23); this.glut.visible = d0 > 20; this.kernball.t.value += dt; this.kernball.g.scale.setScalar(26 + Math.sin(this.kernball.t.value * 7) * 1.2); this.lampe.position.set(p.x, p.y + 2, p.z - 22); this.blitz.intensity *= Math.exp(-7 * dt);
     for (const h of this.hindernisse) if (h.tor) { const d = p.z - h.z, s = h.tor.spalt = 10.5 + 19 * Math.min(1, Math.max(0, (d - 130) / 520)); h.tor.netze[0].position.x = h.tor.cx - s; h.tor.netze[1].position.x = h.tor.cx + s; h.k[0].x1 = h.tor.cx - s; h.k[1].x0 = h.tor.cx + s; h.tor.netze.forEach(n => n.visible = d < 1900 && d > -60); }
     for (const t of this.tuerme) { const d = p.z - t.p.z; t.g.visible = t.leben > 0 && d < 1700 && d > -30; t.blitz *= Math.exp(-9 * dt); t.g.scale.setScalar(1 + t.blitz * .25); }
   }

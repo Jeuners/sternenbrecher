@@ -7,7 +7,7 @@ type Name = 'musik' | 'graben'; const SCHLEIFE = { musik: STUECK, graben: GRABEN
 export class Ton {
   c?: AudioContext; private raus!: GainNode; private fx!: GainNode; private mus!: GainNode; private rausch!: AudioBuffer; private hall!: ConvolverNode;
   private mot: { o: OscillatorNode[]; g: GainNode; ng: GainNode; nf: BiquadFilterNode; np: StereoPannerNode } | null = null;
-  stufe = 0; private takt = 0; private naechst = 0; private dateien: Partial<Record<Name, AudioBuffer>> = {}; laeuft?: { f: BiquadFilterNode; g: GainNode; s?: AudioBufferSourceNode; sg?: GainNode; ab: number; stelle: number; n: Name }; stumm = false;
+  stufe = 0; private takt = 0; private naechst = 0; dateien: Partial<Record<Name, AudioBuffer>> = {}; laeuft?: { f: BiquadFilterNode; g: GainNode; s?: AudioBufferSourceNode; sg?: GainNode; ab: number; stelle: number; n: Name }; stumm = false;
   async an() {
     if (this.c) return; const c = this.c = new AudioContext(); void c.resume(); const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; this.raus = c.createGain(); this.raus.gain.value = .75; this.raus.connect(k).connect(c.destination);
     this.fx = c.createGain(); this.fx.connect(this.raus); this.mus = c.createGain(); this.mus.gain.value = .5; this.mus.connect(this.raus);
@@ -17,7 +17,7 @@ export class Ton {
     const n = c.createBufferSource(); n.buffer = this.rausch; n.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260; const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 600; nf.Q.value = .45; const ng = c.createGain(); ng.gain.value = 0; const np = c.createStereoPanner(); n.connect(hp).connect(nf).connect(ng).connect(np).connect(this.fx); n.start();
     const g = c.createGain(); g.gain.value = 0; g.connect(np); const o = [523, 785].map(h => { const x = c.createOscillator(); x.type = 'sine'; x.frequency.value = h; x.connect(g); x.start(); return x; }); this.mot = { o, g, ng, nf, np };
     this.naechst = c.currentTime + .1; setInterval(() => this.musik(), 40);
-    for (const id of ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor']) fetch(`stimmen/${id}.mp3`).then(r => r.arrayBuffer()).then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
+    for (const id of ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor', 'k_eine', 'k_aus', 'k_jetzt', 'k_drin', 'f_jubel', 's_sog', 's_loch', 'e_zurueck', 'e_klein', 'neujahr']) fetch(`stimmen/${id}.mp3`).then(r => r.arrayBuffer()).then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
     for (const n of ['musik', 'graben'] as Name[]) fetch(`music/${n}.mp3`).then(async r => {
       if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') ?? '')) return; const b = await c.decodeAudioData(await r.arrayBuffer()), N = Math.round(.05 * b.sampleRate), A = Math.round(SCHLEIFE[n].von * b.sampleRate), E = Math.round(SCHLEIFE[n].bis * b.sampleRate);
       // Schleifenende in den Vorlauf des Schleifenanfangs überblenden, damit der Sprung nicht knackt
@@ -51,6 +51,18 @@ export class Ton {
   funk() { this.stoss('square', 1500, 1500, .05, .025, 0, 'lowpass', 0); this.stoss('rausch', 2200, 1800, .14, .035, 0, 'bandpass', 0); }
 /** Countdown: Trailerstimme ohne Funkkanal, der Hall darf in die nächste Zahl klingen. */
   zahl(n: number) { const b = this.worte[n ? 'z' + n : 'los'], c = this.c; if (!b || !c) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = n ? 1.05 : 1.3; s.connect(g).connect(this.raus); s.start(); this.stoss('rausch', 900, 60, .5, .22, 0, 'lowpass', .9); }
+  /** Trailerstimme ohne Funkkanal. */
+  gross(id: string) { const b = this.worte[id], c = this.c; if (!b || !c) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.5; s.connect(g).connect(this.raus); s.start(); }
+  /** Musik verstummt sofort und setzt genau an der Stelle wieder ein. */
+  stille(bis: number) { const l = this.laeuft; if (!l?.sg || !this.c) return; const t = this.c.currentTime, e = l.ab + bis - l.stelle; l.sg.gain.cancelScheduledValues(t); l.sg.gain.setValueAtTime(1, t); l.sg.gain.linearRampToValueAtTime(0, t + .05); l.sg.gain.setValueAtTime(0, Math.max(t + .06, e - .012)); l.sg.gain.linearRampToValueAtTime(1, Math.max(t + .07, e)); }
+  /** Zeitdehnung: Abspieltempo steigt in dauer Sekunden von halb auf normal. */
+  dehnen(dauer: number) { const s = this.laeuft?.s, t = this.laeuft?.ab; if (!s || t === undefined) return; s.playbackRate.setValueAtTime(.5, t); s.playbackRate.linearRampToValueAtTime(1, t + dauer); }
+  herz() { this.stoss('sine', 62, 38, .22, .6, 0, 'lowpass', .1); setTimeout(() => this.stoss('sine', 55, 34, .2, .4, 0, 'lowpass', .1), 170); }
+  riesenknall() { this.stoss('rausch', 5200, 30, 5.5, .9, 0, 'lowpass', 1); this.stoss('sine', 95, 20, 3.6, 1); this.stoss('sawtooth', 160, 24, 1.4, .4, 0, 'lowpass', .8); this.stoss('rausch', 400, 60, 7, .35, 0, 'lowpass', 1); }
+  feuerwerk(pan: number) { this.stoss('rausch', 3200, 300, .55, .13, pan, 'lowpass', .9); this.stoss('rausch', 7000, 3000, .9, .035, pan, 'bandpass', .6); }
+  bombe() { this.stoss('sine', 620, 70, 1.6, .35, 0, 'lowpass', .6); this.stoss('rausch', 300, 2400, 1.2, .3, 0, 'bandpass', .5); }
+  sog(d: number) { this.stoss('sine', 30, 75, d, .5); this.stoss('rausch', 90, 900, d, .22, 0, 'bandpass', .8); }
+  pause(p: boolean) { if (this.c) void (p ? this.c.suspend() : this.c.resume()); }
   alarm() { this.stoss('sawtooth', 520, 390, .55, .045, .3, 'lowpass', .9); }
   warnung() { this.stoss('square', 980, 980, .09, .05); }
   katapult() { this.stoss('rausch', 180, 4200, 2.6, .5, 0, 'bandpass', .6); this.stoss('sine', 90, 28, 1.1, .7); }
@@ -61,7 +73,7 @@ export class Ton {
     if (l.s && l.sg) { l.sg.gain.setTargetAtTime(0, t, .025); l.s.stop(t + .2); } const s = c.createBufferSource(), sg = c.createGain(); s.buffer = d; s.loop = schleife; s.loopStart = SCHLEIFE[n].von; s.loopEnd = SCHLEIFE[n].bis; sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1, t + .03); s.connect(sg).connect(l.f); s.start(t, stelle); l.s = s; l.sg = sg; l.ab = t; l.stelle = stelle; l.n = n;
   }
   /** Gerade gespielte Stelle in Sekunden (für Prüfung und Effekte im Takt). */
-  stelle(n?: Name) { const l = this.laeuft; if (!l || !this.c || (n && l.n !== n)) return -1; const STUECK = SCHLEIFE[l.n]; const x = l.stelle + this.c.currentTime - l.ab, d = STUECK.bis - STUECK.von; return x < STUECK.bis ? x : STUECK.von + (x - STUECK.von) % d; }
+  stelle(n?: Name) { const l = this.laeuft; if (!l || !this.c || (n && l.n !== n)) return -1; const STUECK = SCHLEIFE[l.n]; const x = l.stelle + this.c.currentTime - l.ab, d = STUECK.bis - STUECK.von; return x < STUECK.bis || !l.s?.loop ? x : STUECK.von + (x - STUECK.von) % d; }
   /** Sekunden seit dem letzten Sprung nach der Uhr der Musik, -1 ohne Musik. */
   seit() { return this.laeuft?.s && this.c ? this.c.currentTime - this.laeuft.ab : -1; }
   /** Klang je Stufe: 0 dumpf wie durch die Wand, .5 öffnet sich, .8 offen und zurückgenommen (Unterweisung), 1 offen, 2 voll. */

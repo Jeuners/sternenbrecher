@@ -14,13 +14,17 @@ def f0(a, sr):
 def tiefer(a, sr, halb):
     d = tempfile.mkdtemp(); wav.write(d + '/a.wav', sr, (a / np.abs(a).max() * 30000).astype(np.int16)); q = 2 ** (halb / 12)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/a.wav', '-af', f'asetrate={int(sr * q)},aresample=48000,atempo={1 / q * .94:.4f}', d + '/b.wav'], check=True); r, b = wav.read(d + '/b.wav'); return b.astype(np.float32) / 32768
-def kino(a, sr):
-    R = 48000; v = tiefer(a, sr, -4); u = tiefer(a, sr, -12); n = int(R * 2.1); out = np.zeros((n, 2), np.float32); b = lambda t, f, x: sg.sosfilt(sg.butter(2, f, t, fs=R, output='sos'), x)
+def kino(a, sr, dauer=2.1):
+    R = 48000; v = tiefer(a, sr, -4); u = tiefer(a, sr, -12); n = int(R * dauer); out = np.zeros((n, 2), np.float32); b = lambda t, f, x: sg.sosfilt(sg.butter(2, f, t, fs=R, output='sos'), x)
     v = v[:n]; u = u[:n]; mono = np.zeros(n, np.float32); mono[:len(v)] += v; mono[:len(u)] += b('low', 420, u) * .7; mono = b('high', 55, mono); mono += b('band', [90, 220], mono) * .8; mono += b('high', 2500, mono) * .55; mono = np.tanh(mono / np.abs(mono).max() * 2.6)
     g = np.random.default_rng(3); t = np.arange(int(R * 1.7)) / R; vor = int(.028 * R)
     for k in (0, 1): ir = g.standard_normal(len(t)) * np.exp(-t * 3.4); ir = b('low', 3600, b('high', 170, ir)); ir /= np.sqrt((ir ** 2).sum()); h = np.concatenate([np.zeros(vor), sg.fftconvolve(mono, ir)])[:n]; out[:, k] = mono * .8 + h * .30
     i = int(.06 * R); schlag = np.sin(2 * np.pi * (38 * t + 4.5 * (1 - np.exp(-t * 14)))) * np.exp(-t * 3.6); schlag = schlag[:n]; out[:len(schlag)] += (schlag * .55)[:, None]
     f = np.ones(n); f[-int(.5 * R):] = np.linspace(1, 0, int(.5 * R)) ** 2; out *= f[:, None]; return out / np.abs(out).max() * .93, R
+def neujahr():
+    m = TTSModel.load_model(language='german_24l'); sr = m.sample_rate; st = m.get_state_for_audio_prompt('juergen'); l = [m.generate_audio(st, 'Frohes neues Jahr!').numpy() for _ in range(5)]; t = S.hoeren(l, sr); i = max(range(5), key=lambda i: ('frohes neues jahr' in t[i].lower(), -f0(l[i], sr))); print('neujahr', t[i])
+    o, R = kino(l[i], sr, 3.6); d = tempfile.mkstemp(suffix='.wav')[1]; wav.write(d, R, (o * 32767).astype(np.int16)); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d, '-b:a', '160k', 'public/stimmen/neujahr.mp3'], check=True)
+if __name__ == '__main__' and sys.argv[1:] == ['neujahr']: neujahr(); sys.exit()
 if __name__ == '__main__':
     m = TTSModel.load_model(language='german_24l'); sr = m.sample_rate; best = None
     for v in sys.argv[1:] or ['juergen', 'javert', 'jean']:

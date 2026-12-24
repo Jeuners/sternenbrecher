@@ -7,12 +7,12 @@ import type { Lager } from './schiffe';
 
 // Rasterteile: Mitte x/y, Breite, Höhe, Tiefe
 const RUMPF = [0, .55, 8, 5, 5], ARME = [[-4.65, .35, 1.3, 1.35, 2.2], [4.65, .35, 1.3, 1.35, 2.2]], BEINE = [-3.3, -1.75, 1.75, 3.3].map(x => [x, -2.95, .85, 2, 1.9]), AUGEN = [-2.05, 2.05], AY = 1.55;
-const TEILE = [RUMPF, ...ARME, ...BEINE];
+export const GROESSE = 760, TEILE = [RUMPF, ...ARME, ...BEINE];
 
 export class Festung {
   g = new THREE.Group(); private augen: THREE.Group[] = []; private blinz = 2;
   constructor(l: Lager) {
-    const S = 760, z = zufall(1234), q: THREE.BufferGeometry[] = [], kante: THREE.BufferGeometry[] = [], gruen: THREE.BufferGeometry[] = [];
+    const S = GROESSE, z = zufall(1234), q: THREE.BufferGeometry[] = [], kante: THREE.BufferGeometry[] = [], gruen: THREE.BufferGeometry[] = [];
     const k = (l: THREE.BufferGeometry[], x: number, y: number, zz: number, b: number, h: number, t: number) => { const g = new THREE.BoxGeometry(b * S, h * S, t * S); g.translate(x * S, y * S, zz * S); l.push(g); };
     const imAuge = (x: number, y: number) => AUGEN.some(a => Math.abs(x - a) < .75) && Math.abs(y - AY) < .95;
     for (const [x, y, b, h, t] of TEILE) {
@@ -30,7 +30,7 @@ export class Festung {
     for (const x of AUGEN) { const a = new THREE.Group(); a.position.set(x * S, AY * S, 2.56 * S); a.add(new THREE.Mesh(new THREE.BoxGeometry(.86 * S, 1.5 * S, .12 * S), schwarz)); const p = new THREE.Mesh(new THREE.BoxGeometry(.2 * S, .42 * S, .06 * S), leucht(.35, 3.2, 1, false)); p.position.z = .3 * S; a.add(p); a.userData.p = p; const ra = new THREE.BoxGeometry(.92 * S, .035 * S, .2 * S); for (const s of [-1, 1]) { const r = new THREE.Mesh(ra, leucht(.4, 3, 1, false)); r.position.y = s * .77 * S; a.add(r); } this.augen.push(a); this.g.add(a); }
   }
   /** Pupillen folgen dem Spieler, ab und zu ein Blinzeln. */
-  schritt(dt: number, x: number, y: number, wach: number) { if ((this.blinz -= dt) < -.16) this.blinz = 1.6 + Math.random() * 2.4; const zu = this.blinz < 0 ? Math.max(.06, Math.abs(this.blinz + .08) / .08) : 1; for (const a of this.augen) { a.scale.y = zu * (.12 + .88 * wach); const p = a.userData.p as THREE.Mesh; p.position.x += (THREE.MathUtils.clamp(x, -1, 1) * 210 - p.position.x) * Math.min(1, dt * 5); p.position.y += (THREE.MathUtils.clamp(y, -1, 1) * 330 - p.position.y) * Math.min(1, dt * 5); } }
+  schritt(dt: number, x: number, y: number, wach: number, schreck = 0) { if (schreck) { this.blinz = 9; for (const a of this.augen) { a.scale.set(1 + schreck * .12, 1 + schreck * .22, 1); const p = a.userData.p as THREE.Mesh; p.scale.setScalar(1 - schreck * .45); p.position.x *= .9; p.position.y *= .9; } return; } for (const a of this.augen) { a.scale.x = 1; (a.userData.p as THREE.Mesh).scale.setScalar(1); } if ((this.blinz -= dt) < -.16) this.blinz = 1.6 + Math.random() * 2.4; const zu = this.blinz < 0 ? Math.max(.06, Math.abs(this.blinz + .08) / .08) : 1; for (const a of this.augen) { a.scale.y = zu * (.12 + .88 * wach); const p = a.userData.p as THREE.Mesh; p.position.x += (THREE.MathUtils.clamp(x, -1, 1) * 210 - p.position.x) * Math.min(1, dt * 5); p.position.y += (THREE.MathUtils.clamp(y, -1, 1) * 330 - p.position.y) * Math.min(1, dt * 5); } }
 }
 
 let gK: THREE.BufferGeometry, gA: THREE.BufferGeometry, mK: THREE.MeshStandardMaterial;
