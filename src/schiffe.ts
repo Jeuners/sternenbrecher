@@ -23,7 +23,7 @@ export function geschuetz(l: Lager) { const g = new THREE.Group(); g.add(new THR
 
 /** Eigener Kreuzer, 460 lang, Bug zeigt nach -z. */
 export function kreuzer(l: Lager, saat = 3) {
-  const g = new THREE.Group(), z = zufall(saat), q = new Quader(), f = new Quader(), d = new Quader(), hell = panzerMaterial(l.hell, { skala: 60, farbe: [.36, .4, .46], glut: [1, .8, .5], glutStaerke: 2.2, metall: .4, rau: .8, relief: 1, lokal: true, foto: { a: l.fJaeger, b: l.fWand2, skala: 58, hell: 7, relief: 1.2 } });
+  const g = new THREE.Group(), z = zufall(saat), q = new Quader(), f = new Quader(), d = new Quader(), hell = panzerMaterial(l.hell, { skala: 60, farbe: [.36, .4, .46], glut: [1, .8, .5], glutStaerke: 2.2, metall: .4, rau: .8, relief: 1, lokal: true, foto: { a: l.fJaeger, b: l.fWand2, skala: 58, hell: 1.6, relief: 1.2 } });
   q.dazu(0, 0, 0, 54, 34, 380).dazu(0, 4, -215, 34, 22, 90).dazu(0, -6, -262, 16, 12, 40).dazu(0, 26, 70, 34, 26, 120).dazu(0, 46, 96, 22, 18, 44).dazu(0, 58, 104, 34, 6, 18); for (const s of [-1, 1]) q.dazu(s * 46, -6, 90, 34, 24, 190).dazu(s * 34, 2, -70, 26, 10, 150).dazu(s * 70, -6, 110, 12, 40, 120);
   for (let i = 0; i < 420; i++) { const s = z() < .5 ? -1 : 1, b = 2 + z() * z() * 14, h = 1 + z() * z() * 7, t = 3 + z() * z() * 34, zz = 175 - z() * 350; if (z() < .55) q.dazu(s * (27 + h / 2 - .4), (z() * 2 - 1) * 15, zz, h, b * .6, t); else q.dazu((z() * 2 - 1) * 24, (z() < .7 ? 1 : -1) * (17 + h / 2 - .4), zz, b, h, t); }
   for (let i = 0; i < 150; i++) { const s = z() < .5 ? -1 : 1; f.dazu(s * 27.6, -10 + (i % 5) * 5, 170 - z() * 340, .8, .9, 1.4 + z() * 5); } for (const [x, y, r] of [[0, 0, 15], [-46, -6, 10], [46, -6, 10]]) d.dazu(x, y, 186 + (x ? 1 : 5), r * 1.9, r * 1.5, 3);
