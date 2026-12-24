@@ -42,7 +42,10 @@ export function erzeugePanzer(saat: number, dicht: number): Panzer {
   return { normal: mach(n), flaeche: mach(f) };
 }
 
-export interface PanzerWahl { skala: number; farbe: [number, number, number]; glut: [number, number, number]; glutStaerke?: number; metall?: number; rau?: number; relief?: number; schwelle?: number; lokal?: boolean; extra?: (p: any, albedo: any) => any; dreh?: (n: any) => any }
+export interface PanzerWahl { skala: number; farbe: [number, number, number]; glut: [number, number, number]; glutStaerke?: number; metall?: number; rau?: number; relief?: number; schwelle?: number; lokal?: boolean; extra?: (p: any, albedo: any) => any; dreh?: (n: any) => any; foto?: { a: Foto; b?: Foto; skala: number; hell?: number; relief?: number; quer?: Foto } }
+/** Fotorealistische Panzerung aus ComfyUI (tools/textur.py): Farbe und Normalen, nahtlos. */
+export interface Foto { farbe: THREE.Texture; normal: THREE.Texture }
+export const foto = (name: string): Foto => { const l = (n: string, srgb: boolean) => { const t = new THREE.TextureLoader(THREE.DefaultLoadingManager).load(`bilder/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }; return { farbe: l(name, true), normal: l(name + '-n', false) }; };
 
 /** Material, das die Panzerung achsenweise auf Flächen legt (ohne UVs, passt damit auf jede Quadergröße). */
 export function panzerMaterial(p: Panzer, w: PanzerWahl) {
@@ -51,10 +54,12 @@ export function panzerMaterial(p: Panzer, w: PanzerWahl) {
   const uv: any = (mix as any)((mix as any)(q.xy, q.zy, ax), q.xz, ay);
   const t: any = mix(vec3(1, 0, 0), vec3(0, 0, 1), ax), b: any = mix(vec3(0, 1, 0), vec3(0, 0, 1), ay);
   const nt: any = texture(p.normal, uv), fl: any = texture(p.flaeche, uv), grob: any = texture(p.flaeche, uv.mul(.17).add(.37));
-  const d = nt.xy.sub(.5).mul(2 * (w.relief ?? 1.3)), nn = (normalize as any)(n.add(t.mul(d.x)).add(b.mul(d.y)));
+  let d: any = nt.xy.sub(.5).mul(2 * (w.relief ?? 1.3)), fc: any = null;
+  if (w.foto) { const F = w.foto, uf: any = (mix as any)((mix as any)(ort.xy, ort.zy, ax), ort.xz, ay).div(F.skala), wahl: any = step(.52, texture(p.flaeche, uf.mul(.21).add(.13)).r); fc = texture(F.a.farbe, uf).rgb; let fn: any = texture(F.a.normal, uf).xyz; if (F.b) { const u2: any = uf.mul(.83).add(.31); fc = mix(fc, texture(F.b.farbe, u2).rgb, wahl); fn = mix(fn, texture(F.b.normal, u2).xyz, wahl); } if (F.quer) { fc = mix(fc, texture(F.quer.farbe, uf).rgb, ay); fn = mix(fn, texture(F.quer.normal, uf).xyz, ay); } d = fn.xy.sub(.5).mul(2 * (F.relief ?? 1)).add(d.mul(.18)); }
+  const nn = (normalize as any)(n.add(t.mul(d.x)).add(b.mul(d.y)));
   m.normalNode = w.lokal ? transformNormalToView((w.dreh ? w.dreh(nn) : nn) as any) as any : normalize((cameraViewMatrix as any).mul(vec4(nn, 0)).xyz);
-  const albedo: any = vec3(...w.farbe).mul(fl.r.mul(1.5).add(.1)).mul(grob.r.mul(1.7).add(.1)).mul(fl.g);
-  m.colorNode = albedo; m.metalnessNode = float(w.metall ?? .55); m.roughnessNode = fl.a.mul(w.rau ?? .8).clamp(.12, 1);
+  const albedo: any = fc ? vec3(...w.farbe).mul(fc.mul(w.foto!.hell ?? 3.2)).mul(grob.r.mul(.9).add(.45)).mul(fl.g.mul(.35).add(.65)) : vec3(...w.farbe).mul(fl.r.mul(1.5).add(.1)).mul(grob.r.mul(1.7).add(.1)).mul(fl.g);
+  m.colorNode = albedo; m.metalnessNode = float(w.metall ?? .55); m.roughnessNode = fc ? float(.92).sub(fc.g.mul(1.05)).mul(w.rau ?? .8).add(.1).clamp(.2, 1) : fl.a.mul(w.rau ?? .8).clamp(.12, 1);
   let e: any = vec3(...w.glut).mul(fl.b).mul(w.glutStaerke ?? 3).mul(step(w.schwelle ?? .5, grob.r));
   if (w.extra) e = e.add(w.extra(ort, albedo));
   m.emissiveNode = e; void sign; return m;

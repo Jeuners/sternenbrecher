@@ -4,6 +4,7 @@ import { attribute, cameraProjectionMatrix, cameraViewMatrix, exp, float, mix, p
 
 const MAX = 24000;
 export class Partikel {
+  feuer?: { explosion(p: THREE.Vector3, g?: number, vz?: number): void };
   netz: THREE.Mesh; zeit = uniform(0); private a: THREE.InstancedBufferAttribute[]; private kopf = 0; private von = -1; private zahl = 0;
   constructor() {
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.instanceCount = MAX;
@@ -28,7 +29,7 @@ export class Partikel {
     for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, w = Math.random() * 6.283, s = Math.sqrt(1 - u * u), t = tempo * (.15 + Math.random()); this.neu(p.x, p.y, p.z, Math.cos(w) * s * t, u * t, Math.sin(w) * s * t + vz, leben * (.4 + Math.random() * .8), gr * (.4 + Math.random()), ...f); }
   }
   explosion(p: THREE.Vector3, g = 1, vz = 0) {
-    this.wolke(p, 26 * g, 16 * g, .9, 11 * g, [2.2, .75, .16], vz); this.wolke(p, 12 * g, 7 * g, 1.5, 15 * g, [.5, .13, .04], vz); this.wolke(p, 90 * g, 75 * g, 1, .8, [5, 2.2, .6], vz); this.wolke(p, 2, 1, .22, 42 * g, [4, 2.6, 1.4], vz);
+    this.feuer?.explosion(p, g, vz); this.wolke(p, 110 * g, 80 * g, 1.1, .55, [5, 2.2, .6], vz); this.wolke(p, 30 * g, 34 * g, 1.6, .9, [5, 1.6, .35], vz); this.wolke(p, 1, 1, .2, 34 * g, [2.4, 1.4, .7], vz);
   }
   funken(p: THREE.Vector3, n = 24, f: [number, number, number] = [5, 2.4, .7], vz = 0) { this.wolke(p, n, 48, .5, .5, f, vz); }
   schritt(t: number) {

@@ -97,3 +97,22 @@ export function plasmaring(farbe: [number, number, number]) {
   const n: any = texture3D(rauschen(), ri.mul(.9).add(vec3(0, 0, r.mul(.35).sub(f.mul(.5))))), fein: any = texture3D(rauschen(), ri.mul(3.7).add(vec3(0, 0, r.mul(.5)))), front: any = smoothstep(.9, .985, r.add(n.r.sub(.5).mul(.09))).mul(smoothstep(1, .985, r)), fahne: any = smoothstep(.45, .97, r).pow(3).mul(smoothstep(1, .96, r)).mul(fein.g.mul(1.5).sub(.35).max(0));
   m.colorNode = vec3(...farbe).mul(front.mul(2.6).add(fahne.mul(.9))).add(vec3(1.6, 1.3, 1).mul(front.pow(3))).mul(float(1).sub(f).pow(1.5)); const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), m); g.frustumCulled = false; g.visible = false; return { g, f };
 }
+
+/** Kleine Feuerbälle für Gefechte: je Bild ein Viereck, in dem ein paar Schichten Rauschfeuer durchlaufen werden. */
+export class Kleinfeuer {
+  netz: THREE.Mesh; zeit = uniform(0); private o: THREE.InstancedBufferAttribute; private a: THREE.InstancedBufferAttribute; private k = 0;
+  constructor(readonly n = 40) {
+    const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(2, 2); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); g.instanceCount = n; this.o = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(-1e4), 4); this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); for (const q of [this.o, this.a]) q.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ort', this.o); g.setAttribute('art', this.a);
+    const o: any = attribute('ort', 'vec4'), k: any = attribute('art', 'vec4'), alter: any = this.zeit.sub(o.w), f: any = alter.div(k.y).clamp(0, 1), lebt: any = alter.greaterThanEqual(0).and(alter.lessThan(k.y)).select(1, 0), gr: any = k.x.mul(float(.25).add(float(1).sub(exp(f.mul(-5))).mul(.8)).add(f.mul(.2))).mul(lebt), c: any = (cameraViewMatrix as any).mul(vec4(o.xyz.add(vec3(0, 0, k.w.mul(wegF(alter, 1.6, .3)))), 1));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.vertexNode = (cameraProjectionMatrix as any).mul(vec4(c.xy.add((positionGeometry as any).xy.mul(gr)), c.z, 1));
+    const vf: any = varying(f), vs: any = varying(k.z), nt = rauschen(); m.fragmentNode = Fn(() => {
+      const p: any = uv().sub(.5).mul(2), r2: any = dot(p, p), s: any = vec3(0).toVar(), frei: any = float(1).toVar(), hitz: any = float(1.3).mul(exp(vf.mul(-2.1))), er: any = vf.pow(1.8).mul(1.5), tief: any = float(1).sub(r2).max(0).sqrt(), sch: any = tief.mul(2 / 7), j: any = interleavedGradientNoise(screenCoordinate);
+      If(r2.greaterThan(1), () => { (p as any).x.greaterThan(-9).discard(); });
+      Loop(7, ({ i }: any) => { const q: any = vec3(p, tief.sub(sch.mul(float(i).add(j)))), np: any = q.mul(float(.5).sub(vf.mul(.14))).add(vec3(vs.mul(7.1), vs.mul(3.3).sub(vf.mul(.12)), vs)), n1: any = (texture3D(nt, np.mul(.55)) as any).level(0), n2: any = (texture3D(nt, np.mul(1.5).add(n1.xyz.mul(.12))) as any).level(0), D: any = float(1).sub(q.length()).mul(1.5).add(n1.g.mul(.8).add(n2.g.mul(.65)).sub(.82).mul(1.7)).sub(er).max(0), a: any = float(1).sub(exp(D.mul(3).min(1).mul(sch).mul(-7))), T: any = hitz.mul(float(.62).add(D.mul(.35)).add(float(.42).sub(n2.g.mul(.7)).mul(1.5)));
+        s.addAssign(mix(vec3(.012, .01, .01), vec3(.11, .08, .065), n2.r.mul(n1.g).mul(1.4)).add(glutfarbe(T).mul(1.7)).mul(a).mul(frei)); frei.mulAssign(float(1).sub(a)); });
+      return vec4(s, float(1).sub(frei)); })() as any;
+    this.netz = new THREE.Mesh(g, m); this.netz.frustumCulled = false; this.netz.renderOrder = 4;
+  }
+  neu(p: THREE.Vector3, r: number, lang = 1.6, vz = 0) { const i = this.k++ % this.n; this.o.setXYZW(i, p.x, p.y, p.z, this.zeit.value); this.a.setXYZW(i, r, lang, Math.random() * 10, vz); this.o.needsUpdate = this.a.needsUpdate = true; }
+  explosion(p: THREE.Vector3, g = 1, vz = 0) { const q = new THREE.Vector3(), z = () => (Math.random() - .5) * 2; this.neu(p, 11 * g, 1.9, vz); for (let i = 0; i < 3; i++) this.neu(q.set(p.x + z() * 6 * g, p.y + z() * 6 * g, p.z + z() * 6 * g), (4 + Math.random() * 5) * g, 1 + Math.random(), vz); }
+}
