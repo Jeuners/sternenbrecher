@@ -44,6 +44,7 @@ Unterweisung → drei Angriffswellen (5, 7, 9; `kampf`) → Augenangriff (drei S
 - `node tools/foto.mjs <ordner> "name|auto&phase=graben&s=3000&unsterblich|4,9"` macht Bilder und misst die Bildzeit
 - `node tools/feuer.mjs` prüft in Raum, Oberfläche und Graben, dass ohne Druck kein Schuss fällt, dazu die freie Lenkung
 - `node tools/bildzeit.mjs` misst einen ganzen Flug in Full HD, Bildzeit je Abschnitt
+- `node tools/aufnahme.mjs <ausgabe.mp4> [saat=7] [teil=1/3 laenge=288]` nimmt das ganze Spiel Bild für Bild mit angehaltener Uhr in Full HD mit 60 Bildern und Ton auf, `probe` zeigt nur den Verlauf. Gespielt wird mit `?mensch` (Autopilot mit Reaktionszeit, träger Hand, Feuerstößen). Gleiche Saat = gleicher Flug. Gegen festen Build laufen lassen (`BASIS`). Ergebnisse in `~/videos/sternenbrecher`.
 - Schalter in der Adresse: `auto`, `still` (Autopilot schießt nicht), `phase`, `s` (Startstelle im Graben), `unsterblich`, `fest` (Auflösung nicht senken), `px`, `webgl`, `geuebt` (ohne Unterweisung), `augen` (direkt zum Augenangriff)
 - `BASIS=http://127.0.0.1:5211` lenkt alle Prüfungen auf einen anderen Server, z. B. `npx vite preview --port 5211` mit festem Build
 
