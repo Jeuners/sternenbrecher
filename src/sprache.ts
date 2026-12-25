@@ -1,5 +1,5 @@
-// Englische Fassung (?en). Das Spiel rechnet überall mit den deutschen Texten, übersetzt wird erst bei der Ausgabe. Fehlt ein Eintrag, meldet die Konsole einen Fehler.
-export const EN = new URLSearchParams(location.search).has('en');
+// Englische Fassung (?en, im Netz Standard, dort schaltet ?de auf Deutsch). Das Spiel rechnet überall mit den deutschen Texten, übersetzt wird erst bei der Ausgabe. Fehlt ein Eintrag, meldet die Konsole einen Fehler.
+const q = new URLSearchParams(location.search); export const EN = q.has('en') || (!q.has('de') && !['127.0.0.1', 'localhost'].includes(location.hostname));
 const W: Record<string, string> = {
   'Flugleitung': 'Flight Control', 'Funke 2': 'Spark Two', 'Funke 3': 'Spark Three',
   'Schiene frei. Schub nach vorn, wenn du bereit bist.': 'Rail is clear. Throttle up when you\'re ready.',

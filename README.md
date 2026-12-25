@@ -53,7 +53,7 @@ Unterweisung → drei Angriffswellen (5, 7, 9; `kampf`) → Augenangriff (drei S
 Keine.
 
 ## Deploy
-Nur lokal.
+Seit 2026-12-25 öffentlich: https://dev.dillenberg.net/starbreaker/ (Cloudflare Pages, statisch, dort Englisch, `?de` schaltet auf Deutsch). Deploy mit `./deploy-dev.sh`, das ruft das gemeinsame Skript in `~/projects/hgod-sand` auf, weil jeder Deploy den ganzen Stand von dev ersetzt. Danach alle URLs aus `__deploys.json` prüfen.
 
 ## Ablauf im Graben
 Die Spiellogik rechnet mit einer geraden Strecke. `src/bogen.ts` biegt beim Zeichnen alles in der Szene (`uBieg`, Eingriff in `setupPositionView`); was auf der CPU ins Bild gerechnet wird (Kamera, Marken, Lichter), geht durch `bieg()`. `ABSCHNITTE` legt fest, wo der Graben weit, eng, geteilt oder eine Halle ist. An den Gabelungen (2800 bis 3900, 9950 bis 11050) führt links ein Tunnel mit Balken, rechts der offene Weg mit Säulen und Geschützen.

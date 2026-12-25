@@ -5,7 +5,12 @@ export const STUECK = { schlag: 60 / 134.98, einschlag: 21.301, voll: 23.079, vo
 /** „Aurora Breaker“, 135,04 bpm, für den Graben. pause = Spannungsteil am Kern, einschlag = für die Explosion vorgesehen. */
 export const GRABENSTUECK = { einstieg: 16.122, ab2700: 28.566, jaeger: 37.449, leer: 44.558, knall: 48.113, pause: 62.331, einschlag: 78.326, von: 48.113, bis: 62.331 };
 type Name = 'musik' | 'graben'; const SCHLEIFE = { musik: STUECK, graben: GRABENSTUECK };
+const WORTE = ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor', 'laser', 'rakete', 'auge_laden', 'auge_weg', 'w_eins', 'w_zwei', 'w_drei', 'w_flotte', 'w_frei', 'frei', 'fl_start', 'fl_eins', 'fl_zwei', 'fl_auf', 'gabel', 'halle', 'eng', 'k_eine', 'k_aus', 'k_jetzt', 'k_drin', 'f_jubel', 's_sog', 's_loch', 'e_zurueck', 'e_klein', 'neujahr'];
+const hole = async (u: string) => { const r = await fetch(u); if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') ?? '')) throw new Error('Ton fehlt: ' + u); return r.arrayBuffer(); };
 export class Ton {
+  /** Alle Dateien werden schon beim Titelbild geholt, damit der Countdown auch bei langsamer Leitung Musik hat. */
+  vorab: Record<string, Promise<ArrayBuffer>> = Object.fromEntries([...WORTE.map(id => [id, hole(`stimmen/${EN ? 'en/' : ''}${id}.mp3`)]), ...['musik', 'graben'].map(n => ['m_' + n, hole(`music/${n}.mp3`)])].map(([n, p]) => { (p as Promise<ArrayBuffer>).catch(e => console.warn(String(e))); return [n, p]; }));
+  bereit() { return Promise.race([Promise.allSettled(Object.values(this.vorab)), new Promise(f => setTimeout(f, 20000))]); }
   c?: AudioContext; private raus!: GainNode; private fx!: GainNode; private mus!: GainNode; private rausch!: AudioBuffer; private hall!: ConvolverNode;
   private mot: { o: OscillatorNode[]; g: GainNode; ng: GainNode; nf: BiquadFilterNode; np: StereoPannerNode } | null = null;
   stufe = 0; private takt = 0; private naechst = 0; dateien: Partial<Record<Name, AudioBuffer>> = {}; laeuft?: { f: BiquadFilterNode; g: GainNode; s?: AudioBufferSourceNode; sg?: GainNode; ab: number; stelle: number; n: Name }; stumm = false;
@@ -18,9 +23,9 @@ export class Ton {
     const n = c.createBufferSource(); n.buffer = this.rausch; n.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260; const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 600; nf.Q.value = .45; const ng = c.createGain(); ng.gain.value = 0; const np = c.createStereoPanner(); n.connect(hp).connect(nf).connect(ng).connect(np).connect(this.fx); n.start();
     const g = c.createGain(); g.gain.value = 0; g.connect(np); const o = [523, 785].map(h => { const x = c.createOscillator(); x.type = 'sine'; x.frequency.value = h; x.connect(g); x.start(); return x; }); this.mot = { o, g, ng, nf, np };
     this.naechst = c.currentTime + .1; setInterval(() => this.musik(), 40);
-    for (const id of ['position', 'schiene', 'z5', 'z4', 'z3', 'z2', 'z1', 'los', 'schreck', 'guckt', 'augen', 'tief', 'kleine', 'limiter', 'visier', 'stillhalten', 'treffer', 'habihn', 'kern', 'u_links', 'u_rechts', 'u_hoch', 'u_runter', 'u_feuer', 'u_rolle', 'u_fertig', 'drueber', 'drunter', 'saeulen', 'tor', 'laser', 'rakete', 'auge_laden', 'auge_weg', 'w_eins', 'w_zwei', 'w_drei', 'w_flotte', 'w_frei', 'frei', 'fl_start', 'fl_eins', 'fl_zwei', 'fl_auf', 'gabel', 'halle', 'eng', 'k_eine', 'k_aus', 'k_jetzt', 'k_drin', 'f_jubel', 's_sog', 's_loch', 'e_zurueck', 'e_klein', 'neujahr']) fetch(`stimmen/${EN ? 'en/' : ''}${id}.mp3`).then(r => r.arrayBuffer()).then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
-    for (const n of ['musik', 'graben'] as Name[]) fetch(`music/${n}.mp3`).then(async r => {
-      if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') ?? '')) return; const b = await c.decodeAudioData(await r.arrayBuffer()), N = Math.round(.05 * b.sampleRate), A = Math.round(SCHLEIFE[n].von * b.sampleRate), E = Math.round(SCHLEIFE[n].bis * b.sampleRate);
+    for (const id of WORTE) this.vorab[id].then(a => c.decodeAudioData(a)).then(b => { this.worte[id] = b; }).catch(() => {});
+    for (const n of ['musik', 'graben'] as Name[]) this.vorab['m_' + n].then(async roh => {
+      const b = await c.decodeAudioData(roh), N = Math.round(.05 * b.sampleRate), A = Math.round(SCHLEIFE[n].von * b.sampleRate), E = Math.round(SCHLEIFE[n].bis * b.sampleRate);
       // Schleifenende in den Vorlauf des Schleifenanfangs überblenden, damit der Sprung nicht knackt
       for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k); for (let i = 0; i < N; i++) { const w = i / N; d[E - N + i] = d[E - N + i] * Math.cos(w * Math.PI / 2) + d[A - N + i] * Math.sin(w * Math.PI / 2); } } this.dateien[n] = b;
     }).catch(() => {});
