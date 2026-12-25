@@ -14,11 +14,14 @@ import { Finale, smooth, TREFFER } from './finale';
 import { Erde, Loch } from './loch';
 import { G, Graben, type Drohne, type Turm } from './graben';
 import { Hangar } from './hangar';
+import { EN, T } from './sprache';
 import { Weltraum } from './himmel';
 import { begrenzer, jaeger, lager } from './schiffe';
 import { GRABENSTUECK, STUECK, Ton } from './ton';
 type Phase = 'start' | 'hangar' | 'katapult' | 'raum' | 'flaeche' | 'graben' | 'kern' | 'bombe' | 'finale' | 'loch' | 'erde' | 'tot';
 const $ = (i: string) => document.getElementById(i)!, frage = new URLSearchParams(location.search), mensch = frage.has('mensch'), auto = frage.has('auto') || mensch, klemm = THREE.MathUtils.clamp, ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches ? .3 : 1;
+
+if (EN) { document.documentElement.lang = 'en'; document.title = 'Starbreaker'; for (const e of document.querySelectorAll('#titel,#text,#tasten dt,#tasten dd,#los')) e.innerHTML = T(e.innerHTML); }
 
 async function start() {
   const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: frage.has('webgl') }); await r.init();
@@ -54,16 +57,16 @@ async function start() {
     { id: 'u_feuer', text: 'Sehr gut. Drei Kleine voraus. Hol sie dir!', tun: 'Anvisieren, dann Leertaste oder Maustaste', ok: () => raum.ziele.slice(0, 3).every(z => z.leben <= 0) }, { id: 'u_rolle', text: 'Und jetzt eine Fassrolle!', tun: 'Q oder E drücken', ok: () => rolle > 0 }];
   let hinweisZ = 0, tiefGesagt = false, schritt = -1, schrittUhr = 0, geuebt = frage.has('geuebt'), sturz = Infinity, kontrolle = 0;
   const p = new THREE.Vector3(0, 3.4, 0), gv = new THREE.Vector2(), ziel = new THREE.Vector2(), aim = new THREE.Vector2(), taste = new Set<string>(); let maus = false, tastatur = false;
-  const zeige = (id: string, h: string) => { $(id).innerHTML = h; $(id).classList.toggle('an', !!h); }, funk = (wer: string, was: string, s = 3.2, id = '') => { zeige('funk', `<b>${wer}</b>${was}`); ton.funk(); funkUhr = Math.max(s, (id ? ton.sprich(id) : 0) + .5); };
+  const zeige = (id: string, h: string) => zeigeRoh(id, T(h)), zeigeRoh = (id: string, h: string) => { $(id).innerHTML = h; $(id).classList.toggle('an', !!h); }, funk = (wer: string, was: string, s = 3.2, id = '') => { zeigeRoh('funk', `<b>${T(wer)}</b>${T(was)}`); ton.funk(); funkUhr = Math.max(s, (id ? ton.sprich(id) : 0) + .5); };
   let naeher = 0, punch = 0, uhrAb = NaN;  // uhrAb: ab hier läuft pt nach der Uhr der Musik
-  const zahl = (n: number) => { const z = $('zahl'); z.textContent = n ? String(n) : 'Los!'; z.classList.remove('an'); void z.offsetWidth; z.classList.add('an'); ton.zahl(n); z.classList.toggle('los', !n); $('kino').classList.toggle('an', n > 0); naeher = n ? naeher + .045 : 0; punch = n ? .05 : -.12; wackel.stoss(n ? .3 : .9); };
+  const zahl = (n: number) => { const z = $('zahl'); z.textContent = n ? String(n) : T('Los!'); z.classList.remove('an'); void z.offsetWidth; z.classList.add('an'); ton.zahl(n); z.classList.toggle('los', !n); $('kino').classList.toggle('an', n > 0); naeher = n ? naeher + .045 : 0; punch = n ? .05 : -.12; wackel.stoss(n ? .3 : .9); };
   /** Zählt herunter, alle zwei Schläge der Musik, „Los“ fällt auf den Einschlag, danach f. */
 const TAKT = STUECK.schlag * 2, EINSATZ = STUECK.voll - STUECK.einschlag;
   const countdown = (ab: number, von: number, f?: () => void) => { spaeter(ab, () => { ton.spring(STUECK.einschlag - von * TAKT); ton.stufe = .5; uhrAb = pt; }); for (let i = von; i > 0; i--) spaeter(ab + (von - i) * TAKT, () => zahl(i)); spaeter(ab + von * TAKT, () => { zahl(0); f?.(); }); };
   let zaehlt = false;
   let plan: [number, () => void][] = []; const spaeter = (s: number, f: () => void) => plan.push([s, f]);
   const raketen = new Raketen(); const auge = new THREE.Object3D(); let imAbschnitt: Abschnitt | undefined; const szene = (s: THREE.Scene) => { haupt.scene = s; uBieg.value = +(s === graben.szene); s.add(...mit, raketen.g); schuss.leeren(); raketen.leer(); };
-  const tafel = (titel: string, text: string, knopf: string) => { $('titel').textContent = titel; $('text').textContent = text; $('tasten').style.display = 'none'; const b = $('los') as HTMLButtonElement; b.textContent = knopf; $('tafel').classList.remove('weg'); document.body.classList.remove('spiel'); b.focus(); };
+  const tafel = (titel: string, text: string, knopf: string) => { $('titel').textContent = T(titel); $('text').textContent = T(text); $('tasten').style.display = 'none'; const b = $('los') as HTMLButtonElement; b.textContent = T(knopf); $('tafel').classList.remove('weg'); document.body.classList.remove('spiel'); b.focus(); };
   const STILLE = .895, FENSTER = [9.6, 13.2], AUFSCHLAG = GRABENSTUECK.einschlag - GRABENSTUECK.pause - STILLE; let knallBei = 0, kernErreicht = false, geschossen = false, computer = true, kernVon = 0, bombeLang = 3, geknallt = false, kapitel = 0, feuerwerkUhr = 0; const bombeVon = new THREE.Vector3();
   const wechsel = (n: Phase) => { const alt = phase; zeige('hinweis', ''); $('tafel').classList.remove('klar'); haupt.setResolutionScale(n === 'loch' ? .62 : 1); if (n === 'hangar') kernErreicht = false; naeher = 0; uhrAb = NaN; $('kino').classList.remove('an');  if (n === 'hangar' && ton.laeuft) ton.spring(0); phase = n; pt = 0; plan = []; warnung = ''; sperre = true; zaehlt = false; rolle = 0; marke = stoss = bremse = 0;
     if (n === 'hangar') { szene(hangar.szene); p.set(0, 3.4, 0); schub = tempo = 0; schild = 100; ton.stufe = 0; cockpit.heil(); sichtZiel = 1; uGlut.value = 0; spaeter(.25, () => { funk('Flugleitung', 'Schiene frei. Schub nach vorn, wenn du bereit bist.', 3, 'schiene'); zeige('hinweis', 'Leertaste, W oder Maustaste halten'); }); }
@@ -259,8 +262,8 @@ const TAKT = STUECK.schlag * 2, EINSATZ = STUECK.voll - STUECK.einschlag;
 
   teil.feuer = klein_; await bilder;
   // Alle Szenen einmal zeichnen, damit im Flug nichts mehr übersetzt werden muss
-  $('los').textContent = 'Lädt'; rl.visible = freund.visible = true; finale.schritt(24.5, 0); finale.schritt(8, 0); finale.volumen.schritt(8, raum.station); bombe.visible = true; for (const s of [raum.szene, flaeche.szene, graben.szene, loch.szene, erde.szene, hangar.szene]) { szene(s); kam.position.set(0, 4, 0); kam.updateMatrixWorld(); schuss.neu(vH.set(0, 0, -50), vR.set(0, 0, -1), 'token'); schuss.neu(vH, vR, 'rot'); schuss.schritt(0, 0, () => {}); pp.render(); if (s === raum.szene) ppF.render(); await new Promise(f => setTimeout(f, 30)); } szene(raum.szene); for (const z of raum.ziele) z.g.visible = false; rl.visible = freund.visible = bombe.visible = false; finale.zurueck(); schuss.leeren();
-  const b = $('los') as HTMLButtonElement; b.disabled = false; b.textContent = 'Ins Cockpit';
+  $('los').textContent = T('Lädt'); rl.visible = freund.visible = true; finale.schritt(24.5, 0); finale.schritt(8, 0); finale.volumen.schritt(8, raum.station); bombe.visible = true; for (const s of [raum.szene, flaeche.szene, graben.szene, loch.szene, erde.szene, hangar.szene]) { szene(s); kam.position.set(0, 4, 0); kam.updateMatrixWorld(); schuss.neu(vH.set(0, 0, -50), vR.set(0, 0, -1), 'token'); schuss.neu(vH, vR, 'rot'); schuss.schritt(0, 0, () => {}); pp.render(); if (s === raum.szene) ppF.render(); await new Promise(f => setTimeout(f, 30)); } szene(raum.szene); for (const z of raum.ziele) z.g.visible = false; rl.visible = freund.visible = bombe.visible = false; finale.zurueck(); schuss.leeren();
+  const b = $('los') as HTMLButtonElement; b.disabled = false; b.textContent = T('Ins Cockpit');
   r.setAnimationLoop(() => { const n = performance.now(), ms = n - vorher; vorher = n; if (mensch && (window as any).__v && !(window as any).__v.an) return; bildSchritt(Math.min(.05, ms / 1000)); (phase === 'finale' ? ppF : pp).render(); messung.push(ms); if (messung.length > 600) messung.shift();
     if ((warte += ms) > 2500 && !frage.has('fest')) { warte = 0; const m = messung.slice(-90).sort((x, y) => x - y)[45]; if (m > 18.5 && stufe > .6) { stufe -= .1; groesse(); } } });
   if ((auto && !mensch) || frage.has('hand')) { $('los').click(); const f = frage.get('phase') as Phase | null; if (f) { for (let i = 0; i < 60 && !(ton.dateien.graben && ton.dateien.musik); i++) await new Promise(q => setTimeout(q, 50)); wechsel(f); } }

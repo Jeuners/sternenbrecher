@@ -1,0 +1,12 @@
+#!/bin/bash
+# Fertiges Video in einem Zug: tools/film.sh <ausgabe.mp4> <saat> <länge in s laut Probe> [zusatz, z. B. en]
+# Nimmt in drei Läufen gleichzeitig auf, vergleicht sie, fügt zusammen, blendet, gleicht den Ton auf -14 LUFS an und prüft. Vorher: npx vite build && npx vite preview --port 5211
+set -e; AUS=$1; SAAT=$2; LANG_=$3; ZUS=${4:+zusatz=$4}; Z="${AUS%.mp4}-roh"; mkdir -p "$Z"; export BASIS=${BASIS:-http://127.0.0.1:5211}; cd "$(dirname "$0")/.."
+for i in 1 2 3; do node tools/aufnahme.mjs "$Z/teil$i.mp4" breite=1920 saat=$SAAT laenge=$LANG_ teil=$i/3 $ZUS > "$Z/lauf$i.log" 2>&1 & done; wait
+for i in 1 2 3; do grep '^#' "$Z/lauf$i.log" > "$Z/marken$i"; echo "file 'teil$i.mp4.bild.mp4'"; done > "$Z/liste.txt"
+for i in 1 2; do cmp <(head -n $(wc -l < "$Z/marken$i") "$Z/marken3") "$Z/marken$i" || { echo "Läufe $i und 3 verschieden, Abbruch"; exit 1; }; done; echo "Läufe gleich"
+grep -hE 'Fehler|FEHLER|Bilder|Knall' "$Z"/lauf*.log; T=$(awk '/Tonversatz/{print $3}' "$Z/lauf3.log"); L=$(awk '/^Bilder/{print $4}' "$Z/lauf3.log"); E=$(python3 -c "print($L-1.5)"); N=loudnorm=I=-14:TP=-1.5:LRA=11
+M=$(ffmpeg -hide_banner -nostats -f f32le -ar 48000 -ac 2 -i "$Z/teil3.mp4.f32" -af $N:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p' | python3 -c "import json,sys;d=json.load(sys.stdin);print(f\"measured_I={d['input_i']}:measured_TP={d['input_tp']}:measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}:offset={d['target_offset']}\")")
+ffmpeg -y -loglevel error -f concat -safe 0 -i "$Z/liste.txt" -f f32le -ar 48000 -ac 2 -i "$Z/teil3.mp4.f32" -filter_complex "[0:v]fade=t=in:d=0.6,fade=t=out:st=$E:d=1.5[v];[1:a]$N:$M,aresample=48000,adelay=$T:all=1,apad,afade=t=out:st=$E:d=1.5[a]" -map '[v]' -map '[a]' -t $L -c:v libx264 -preset fast -crf 18 -maxrate 40M -bufsize 80M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 320k -movflags +faststart "$AUS"
+ffprobe -v error -show_entries stream=codec_type,nb_frames,duration -of compact "$AUS"
+{ ffmpeg -hide_banner -nostats -i "$AUS" -vn -af ebur128=peak=true:framelog=quiet -f null - 2>&1 | grep -E '^ +(I|LRA|Peak):' & ffmpeg -hide_banner -nostats -i "$AUS" -vf "scale=480:-1,blackdetect=d=0.4,freezedetect=n=0.0005:d=0.4" -an -f null - 2>&1 | grep -E 'black_start|freeze_(start|dur)' | cut -c1-140 & ffmpeg -y -loglevel error -i "$AUS" -vf "fps=1/6,scale=640:-1,tile=5x10" -frames:v 1 "$Z/bogen.jpg" & wait; } || true; ls -la "$AUS"; echo ENDE

@@ -45,6 +45,7 @@ Unterweisung → drei Angriffswellen (5, 7, 9; `kampf`) → Augenangriff (drei S
 - `node tools/feuer.mjs` prüft in Raum, Oberfläche und Graben, dass ohne Druck kein Schuss fällt, dazu die freie Lenkung
 - `node tools/bildzeit.mjs` misst einen ganzen Flug in Full HD, Bildzeit je Abschnitt
 - `node tools/aufnahme.mjs <ausgabe.mp4> [saat=7] [teil=1/3 laenge=288]` nimmt das ganze Spiel Bild für Bild mit angehaltener Uhr in Full HD mit 60 Bildern und Ton auf, `probe` zeigt nur den Verlauf. Gespielt wird mit `?mensch` (Autopilot mit Reaktionszeit, träger Hand, Feuerstößen). Gleiche Saat = gleicher Flug. Gegen festen Build laufen lassen (`BASIS`). Ergebnisse in `~/videos/sternenbrecher`.
+- `tools/film.sh <ausgabe.mp4> <saat> <sekunden> [en]` macht daraus in einem Zug ein fertiges Video (Aufnahme in drei Läufen, Ton auf -14 LUFS, Prüfung), rund 12 min. Vorher bauen und `npx vite preview --port 5211` starten.
 - Schalter in der Adresse: `auto`, `still` (Autopilot schießt nicht), `phase`, `s` (Startstelle im Graben), `unsterblich`, `fest` (Auflösung nicht senken), `px`, `webgl`, `geuebt` (ohne Unterweisung), `augen` (direkt zum Augenangriff)
 - `BASIS=http://127.0.0.1:5211` lenkt alle Prüfungen auf einen anderen Server, z. B. `npx vite preview --port 5211` mit festem Build
 
@@ -61,3 +62,6 @@ Anfangs nur Querbalken (die ersten vier mit Ansage), in weiten Abschnitten Säul
 
 ## Sprache
 `public/stimmen/*.mp3`, erzeugt mit `tools/stimmen.py` (Pocket TTS lokal, mitgelieferte Stimmen: Flugleitung juergen, Funke 2 marius, Funke 3 azelma). Pocket TTS verspricht sich oft: neue Zeilen mehrfach erzeugen und mit `whisper-cli` gegenhören.
+
+## Englisch
+`?en` schaltet auf Englisch („Starbreaker“). Wörterbuch in `src/sprache.ts`, übersetzt wird erst bei der Ausgabe; fehlt ein Text, meldet die Konsole einen Fehler. Stimmen in `public/stimmen/en`, erzeugt mit `tools/stimmen_en.py F|2|3|zahlen` (Flugleitung charles, Funke 2 marius, Funke 3 azelma, Countdown javert) und per Whisper geprüft.

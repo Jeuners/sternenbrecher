@@ -1,12 +1,13 @@
 // Das Ende der Festung: Zerlegung in Klötze, Feuerball, Druckwelle, Schriftzug aus Trümmern, Sog.
 import * as THREE from 'three/webgpu';
+import { T } from './sprache';
 import { hash, instanceIndex, mix, mx_fractal_noise_float, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { plasmaring, Schweife, Splitter, Volumen, type Quelle } from './explosion';
 import { zufall } from './panzer';
 import { BRUCH, GROESSE, TEILE } from './kerlchen';
 import type { Lager } from './schiffe';
 
-const SCHRIFT: Record<string, string> = { F: '11111100001000011110100001000010000', R: '11110100011000111110101001001010001', O: '01110100011000110001100011000101110', H: '10001100011000111111100011000110001', E: '11111100001000011110100001000011111', S: '01111100001000001110000010000111110', N: '10001110011010110011100011000110001', U: '10001100011000110001100011000101110', '2': '01110100010000100110010001000011111', '0': '01110100011001110101110011000101110', '7': '11111000010001000100010000100001000' };
+const SCHRIFT: Record<string, string> = { A: '01110100011000111111100011000110001', P: '11110100011000111110100001000010000', Y: '10001100010101000100001000010000100', W: '10001100011000110101101011101110001', F: '11111100001000011110100001000010000', R: '11110100011000111110101001001010001', O: '01110100011000110001100011000101110', H: '10001100011000111111100011000110001', E: '11111100001000011110100001000011111', S: '01111100001000001110000010000111110', N: '10001110011010110011100011000110001', U: '10001100011000110001100011000101110', '2': '01110100010000100110010001000011111', '0': '01110100011001110101110011000101110', '7': '11111000010001000100010000100001000' };
 interface Klotz { p: THREE.Vector3; d: THREE.Vector3; v: number; w: THREE.Vector3; ab: number; glied: THREE.Vector3; ziel: THREE.Vector3 | null; r: number }
 export const smooth = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
 
@@ -33,7 +34,7 @@ export class Finale {
     });
     // Schriftzug als Pixelschrift aus Klötzen
     const punkte: THREE.Vector3[] = [], C = 76, zeile = (w: string, fein: number, y0: number) => { const B = w.length * 6 - 1; [...w].forEach((ch, a) => { const m = SCHRIFT[ch]; if (m) for (let r = 0; r < 7; r++) for (let s = 0; s < 5; s++) if (m[r * 5 + s] === '1') for (let i = 0; i < fein; i++) for (let j = 0; j < fein; j++) punkte.push(new THREE.Vector3(((a * 6 + s - B / 2) * fein + i + .5) * C, y0 - (r * fein + j) * C, 1500)); }); };
-    zeile('FROHES NEUES', 2, 2350); zeile('2027', 4, 850);
+    zeile(T('FROHES NEUES'), 2, 2350); zeile('2027', 4, 850);
     while (this.k.length < punkte.length + 60) { const q = this.k[z() * 1500 | 0]; this.k.push({ ...q, d: new THREE.Vector3(z1(), z1(), z1()).normalize(), v: 1800 + z() * 5000 }); }
     const reihe = this.k.map((_, i) => i).sort(() => z() - .5); punkte.forEach((p, i) => { this.k[reihe[i]].ziel = p; });
     const m = new THREE.MeshStandardNodeMaterial({ metalness: .35, roughness: .6 }), u: any = uv(), zf: any = hash(instanceIndex), fl: any = texture(l.borg.flaeche, u.mul(.3).add(vec2(zf, zf.mul(7.3)))), rand: any = u.sub(.5).abs(), kante: any = smoothstep(.43, .5, rand.x.max(rand.y));

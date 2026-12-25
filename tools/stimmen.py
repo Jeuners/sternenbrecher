@@ -2,6 +2,7 @@
 Nur mitgelieferte Stimmen, keine geklonte. Zahlen werden am Stück gesprochen und an den Pausen getrennt."""
 import difflib, re, subprocess, sys, tempfile, os, numpy as np, scipy.io.wavfile as wav
 from pocket_tts import TTSModel
+HOERT = 'de'
 SPRECHER = {'F': 'juergen', '2': 'marius', '3': 'azelma'}
 TEXTE = {
  'position': ('F', 'Alle Maschinen auf Position. Das ist keine Übung.'),
@@ -61,7 +62,7 @@ def hoeren(l, sr):
     d = tempfile.mkdtemp(); fs = []
     for i, a in enumerate(l):
         r, f = f'{d}/r{i}.wav', f'{d}/{i}.wav'; wav.write(r, sr, (a / np.abs(a).max() * 30000).astype(np.int16)); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', r, '-af', 'adelay=250,apad=pad_dur=0.4', '-ar', '16000', f], check=True); fs.append(f)
-    subprocess.run(['whisper-cli', '-m', os.path.expanduser('~/models/whisper/ggml-large-v3-turbo.bin'), '-l', 'de', '-nt', '-np', '-otxt', *fs], capture_output=True); return [open(f + '.txt').read().strip() for f in fs]
+    subprocess.run(['whisper-cli', '-m', os.path.expanduser('~/models/whisper/ggml-large-v3-turbo.bin'), '-l', HOERT, '-nt', '-np', '-otxt', *fs], capture_output=True); return [open(f + '.txt').read().strip() for f in fs]
 def schreibe(name, a, sr):
     a = a / max(1e-6, np.abs(a).max()) * .9
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: pass
