@@ -1,4 +1,19 @@
-# sternenbrecher
+# Sternenbrecher / Starbreaker
+
+**Play it in your browser (desktop): https://dev.dillenberg.net/starbreaker/**
+
+![Starbreaker title screen](public/og.jpg)
+
+A cinematic space shooter built with three.js (WebGPU, TSL) and TypeScript. Launch from your hangar, fight a free-flight space battle, skim the surface of a fortress the size of a planet, then take a single bomb down the trench. The code and the notes below are in German; the game speaks English and German (`?en` / `?de`).
+
+```
+npm install
+npm run dev   # http://127.0.0.1:5210/?en
+```
+
+Made by [@Jeuner](https://x.com/Jeuner) with Claude Code. Music made with Suno, voices with Pocket TTS, images with ComfyUI.
+
+---
 
 Kinoreifes Weltraum-Actionspiel im Browser: Start aus dem eigenen Hangar, freie Raumschlacht vor dem Claude-Code-Kerlchen (Pixel-Maskottchen) als Borg-Festung, Tiefflug über seine Oberfläche, Grabenflug, Finale „Frohes Neues 2027“, danach das schwarze Loch.
 
